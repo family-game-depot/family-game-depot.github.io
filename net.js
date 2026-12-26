@@ -70,6 +70,8 @@ function Net(o){
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||closed)return;if(N.host){if(peer?.disconnected&&!peer.destroyed)try{peer.reconnect()}catch{}relay?.wake()}else if(conn?.open?Date.now()-seen>9000:Date.now()-started>6000)connect()});
 
   // keep the screen on while playing, where the phone allows it
+  // inside the Android app, the app keeps the screen on and opens the phone's share sheet
+  setInterval(()=>{if(N.on&&window.FGDApp)FGDApp.awake()},8000);
   let wake=null;const awake=async()=>{try{if(N.on&&document.visibilityState==='visible'&&(!wake||wake.released))wake=await navigator.wakeLock?.request('screen')}catch{}};
   document.addEventListener('visibilitychange',awake);document.addEventListener('click',awake);
 
@@ -102,7 +104,7 @@ function Net(o){
     if(bar.dataset.h!==b){bar.dataset.h=b;bar.innerHTML=b}bar.hidden=!b}
   const click=e=>{const b=e.target.closest('[data-n]');if(!b||b.disabled)return;const k=b.dataset.n;
     // phones open their own share sheet (texts, WhatsApp, email); anything else copies the link
-    if(k==='share'){const url=site()+'#'+N.code,text='Join our game of '+o.title+' Code: '+N.code,copy=()=>navigator.clipboard.writeText(url).then(()=>{N.copied=true;render();setTimeout(()=>{N.copied=false;render()},3000)}).catch(()=>prompt('Copy this link:',url));if(navigator.share&&matchMedia('(pointer:coarse)').matches)navigator.share({title:o.title,text,url}).catch(e=>{if(e.name!=='AbortError')copy()});else copy();return}
+    if(k==='share'){const url=site()+'#'+N.code,text='Join our game of '+o.title+' Code: '+N.code;if(window.FGDApp){FGDApp.share(o.title,text+'\n'+url);return}const copy=()=>navigator.clipboard.writeText(url).then(()=>{N.copied=true;render();setTimeout(()=>{N.copied=false;render()},3000)}).catch(()=>prompt('Copy this link:',url));if(navigator.share&&matchMedia('(pointer:coarse)').matches)navigator.share({title:o.title,text,url}).catch(e=>{if(e.name!=='AbortError')copy()});else copy();return}
    
     if(k==='less')N.bots--;if(k==='more')N.bots++;if(k==='swap'){const i=+b.dataset.i;if(N.pick==null)N.pick=i;else{if(N.pick!==i){line();[N.line[i],N.line[N.pick]]=[N.line[N.pick],N.line[i]];all(lobbyMsg())}N.pick=null}}else N.pick=null;if(k==='less'||k==='more'){keep();all(lobbyMsg())}
     if(k==='start'){N.people=N.people.filter(p=>online(p.dev));const {g,order}=o.start(N.people.map(p=>p.name),N.bots,line());N.seats=order.map(i=>N.people[i]?.dev??null);N.seat=N.seats.indexOf(dev);N.rev++;stage='game';o.set(g);all(state(true));keep()}
