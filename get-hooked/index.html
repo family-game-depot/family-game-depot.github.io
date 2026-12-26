@@ -649,6 +649,7 @@ app.addEventListener('input',e=>{const d=e.target.dataset;if(d.p){if(d.p==='me')
 phone.addEventListener?.('change',()=>draw());
 addEventListener('keydown',e=>{if(e.key==='Escape'&&(ui.peek||ui.modal)){if(ui.peek)ui.peek=null;else ui.modal='';draw()}});
 // what a bug report says about the game (read by the site's bug tab)
+window.bugState=()=>g?JSON.stringify(g):'';
 window.bugInfo=()=>{const N=typeof NET!=='undefined'&&NET?.on?NET:null,L=['Get Hooked! '+VER+(N?', multiplayer, '+(N.host?'host':'guest'):'')];if(!g)return L.concat('On the start screen'+(ui.page?': '+ui.page:'')).join('\n');
   const c=l=>l.map(c=>info(c).name+(c.lock?' (locked)':'')).join(', ')||'none',v=g.players[seatOf()];
   L.push(`Turn ${g.turnNo}: ${me(g).name}, ${g.actions?'action':'fishing'} step`+(g.picking||g.tossing||g.pulling?', choosing cards':'')+(ui.modal?', window: '+(typeof ui.modal==='string'?ui.modal:ui.modal.k||'other'):'')+(g.winner!=null?', game over':''));
