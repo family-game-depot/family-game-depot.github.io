@@ -302,6 +302,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.d
 app.addEventListener('input',e=>{const d=e.target.dataset;if(d.name)seats[d.name].name=e.target.value;if(d.kind)seats[d.kind].human=e.target.value==='1'});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.modal){ui.modal='';draw()}});
 // what a bug report says about the game (read by the site's bug tab)
+window.bugState=()=>g?JSON.stringify(g):'';
 window.bugInfo=()=>{const N=typeof NET!=='undefined'&&NET?.on?NET:null,L=['Shang-Hi '+VER+(N?', multiplayer, '+(N.host?'host':'guest'):'')];if(!g)return L.concat('On the start screen').join('\n');
   const col={r:'red',g:'green',y:'yellow',b:'black',w:''},c=l=>l.map(c=>c.c==='w'?'Rook':col[c.c]+' '+c.n).join(', ')||'none',v=N?N.seat:g.players.findIndex(p=>p.human);
   L.push(`Hand ${g.hand+1} (${handName(g.hand)}), ${g.phase}, turn: ${g.players[g.turn].name}`,'Discard: '+c(g.discard.slice(-1)));
