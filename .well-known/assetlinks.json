@@ -1,0 +1,1 @@
+[{"relation": ["delegate_permission/common.handle_all_urls"], "target": {"namespace": "android_app", "package_name": "io.github.familygamedepot", "sha256_cert_fingerprints": ["FD:04:04:00:F4:5F:88:54:EB:6A:22:EA:A2:E8:98:7A:EB:4D:06:53:20:D3:D3:DD:98:F7:99:0F:CA:22:21:58"]}}]
