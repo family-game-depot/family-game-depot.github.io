@@ -48,4 +48,6 @@ home.addEventListener('click',e=>{const b=e.target.closest('.g');if(!b)return;if
 addEventListener('hashchange',show);show();
 if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
-</script></body></html>
+</script>
+<script src="bug.js"></script>
+</body></html>
