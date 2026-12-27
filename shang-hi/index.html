@@ -68,7 +68,7 @@ button:disabled{opacity:.45;cursor:default}
 .seats{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:4px;padding:0 8px 7px}.pl{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:3px 7px;font-size:14px;font-weight:700;border-radius:7px}.pl b{font-size:13px}
 .melds{order:1;padding:8px}.mid{order:2;gap:12px;padding:8px 10px;background:#eef3fc;color:var(--ink)}.me{order:3;margin-top:-1px;padding:0 10px 8px;max-height:none}
 .pile{min-height:0}.pile span.l{display:none}.mid .c.big{width:42px;height:58px;font-size:23px;border-radius:7px}.mid .c.big small{font-size:12px;margin-top:3px}.mid .back{border:2px solid #fff}.pile.can .c{box-shadow:0 0 0 4px var(--pop),0 0 0 5px #0004}
-.tell{flex:1}.tell .last{font-size:12.500px;line-height:1.3;color:#4b5870}.tell .say{font-size:15px;line-height:1.25;margin:1px 0 0}
+.tell{flex:1}.tell .last{font-size:12.500px;line-height:1.3;color:#4b5870}.tell .last.now{font-weight:800;color:#17202e}.fly{position:fixed;z-index:4;margin:0;pointer-events:none;box-shadow:0 0 0 3px var(--pop),0 8px 18px #0007}.meld.just{animation:just 1.5s}@keyframes just{0%,70%{box-shadow:0 0 0 4px var(--pop)}100%{box-shadow:0 0 0 4px #ffd23f00}}.tell .say{font-size:15px;line-height:1.25;margin:1px 0 0}
 .slots{margin:0 0 2px}.slot{min-height:44px;padding:2px}
 .hand{gap:5px 4px;padding:4px 0 8px;max-width:calc(var(--per)*48px);margin:auto}.hand .c{width:min(44px,calc((100% - (var(--per) - 1)*4px)/var(--per)));height:54px;font-size:21px}.hand .c small{margin-top:3px;font-size:11px}
 .me .row{gap:5px;flex-wrap:nowrap}.me .row button{min-height:44px;padding:4px 6px;font-size:13.500px;line-height:1.1;max-width:none}.me .row button:only-child{max-width:130px}}
@@ -108,8 +108,10 @@ function newGame(players,first){const s={players:players.map(p=>({name:p.name,hu
 const nextUp=s=>s.first==null?0:(s.first+1)%s.players.length;
 const rematch=s=>newGame(s.players.map(p=>({name:p.name,human:p.human})),nextUp(s));
 function deal(s){const n=s.players.length;s.stock=shuffle(buildDeck(decksFor(n)));s.hands=s.players.map(()=>s.stock.splice(-DEAL));s.discard=[s.stock.pop()];
-  s.buys=Array(n).fill(BUYS);s.down=Array(n).fill(false);s.skip=Array(n).fill(false);s.melds=[];s.owe=[];s.last=-1;s.turn=(s.dealer+1)%n;s.phase='draw';s.fresh=[];s.log=[];say(s,'Hand '+(s.hand+1)+': '+handName(s.hand))}
+  s.buys=Array(n).fill(BUYS);s.down=Array(n).fill(false);s.skip=Array(n).fill(false);s.melds=[];s.owe=[];s.last=-1;s.turn=(s.dealer+1)%n;s.phase='draw';s.fresh=[];s.log=[];s.evs=[];say(s,'Hand '+(s.hand+1)+': '+handName(s.hand))}
 function say(s,t){s.log.push(t);if(s.log.length>30)s.log.shift()}
+// the last few things that happened, so the screen can show the cards move
+function ev(s,k,o){s.evn=(s.evn||0)+1;(s.evs??=[]).push({n:s.evn,k,by:s.turn,...o});if(s.evs.length>5)s.evs.shift()}
 const nm=(s,p)=>s.players[p].name;
 function takeStock(s){if(!s.stock.length&&s.discard.length>1){const top=s.discard.pop();s.stock=shuffle(s.discard);s.discard=[top];say(s,'Discards reshuffled into the deck')}return s.stock.pop()}
 // melds
@@ -125,18 +127,18 @@ function layOptions(m,c){if(m.type==='set')return wild(c)||c.n===m.num?['in']:[]
 function swapIndex(m,c){if(wild(c))return-1;return m.cards.findIndex((x,i)=>wild(x)&&(m.type==='set'?c.n===m.num:c.c===m.color&&c.n===posNum(m.lo+i)))}
 // moves
 function pull(s,p,id){const h=s.hands[p],i=h.findIndex(c=>c.id===id);return h.splice(i,1)[0]}
-function takeDiscard(s){const c=s.discard.pop();s.hands[s.turn].push(c);s.fresh=[c.id];s.phase='play';say(s,nm(s,s.turn)+' took the '+cname(c))}
+function takeDiscard(s){const c=s.discard.pop();s.hands[s.turn].push(c);s.fresh=[c.id];s.phase='play';ev(s,'take',{c});say(s,nm(s,s.turn)+' took the '+cname(c))}
 function passDiscard(s){s.phase='buy'}
 function canBuy(s,p){return p!==s.turn&&p!==s.last&&!s.down[p]&&s.buys[p]>0&&s.hands[p].length+2<=MAXHAND&&s.discard.length>0}
 function buyOrder(s){const n=s.players.length;return Array.from({length:n-1},(_,i)=>(s.turn+1+i)%n).filter(p=>canBuy(s,p))}
-function finishDraw(s,buyer){if(buyer!=null){const c=s.discard.pop();s.hands[buyer].push(c);s.buys[buyer]--;const x=takeStock(s);if(x)s.hands[buyer].push(x);say(s,nm(s,buyer)+' bought the '+cname(c))}
-  const c=takeStock(s);if(!c){say(s,'The deck ran out');endHand(s,-1);return}s.hands[s.turn].push(c);s.fresh=[c.id];s.phase='play';say(s,nm(s,s.turn)+' drew from the deck')}
+function finishDraw(s,buyer){if(buyer!=null){const c=s.discard.pop();s.hands[buyer].push(c);s.buys[buyer]--;const x=takeStock(s);if(x)s.hands[buyer].push(x);ev(s,'take',{c,by:buyer,buy:1});say(s,nm(s,buyer)+' bought the '+cname(c))}
+  const c=takeStock(s);if(!c){say(s,'The deck ran out');endHand(s,-1);return}s.hands[s.turn].push(c);s.fresh=[c.id];s.phase='play';ev(s,'draw');say(s,nm(s,s.turn)+' drew from the deck')}
 function used(s,ids){s.owe=s.owe.filter(i=>!ids.includes(i))}
 function layDown(s,groups){const p=s.turn,t=slotTypes(s.hand);if(s.down[p]||groups.length!==t.length)return false;const ms=groups.map((ids,i)=>makeMeld(t[i],ids.map(id=>s.hands[p].find(c=>c.id===id))));if(ms.some(m=>!m))return false;
-  ms.forEach(m=>{m.owner=p;m.cards.forEach(c=>pull(s,p,c.id));s.melds.push(m)});used(s,groups.flat());s.down[p]=true;say(s,nm(s,p)+' went down');checkOut(s);return true}
-function layOff(s,mi,id,where){const p=s.turn,m=s.melds[mi],c=s.hands[p].find(x=>x.id===id);if(!s.down[p]||!c)return false;const o=layOptions(m,c);where=where||o[0];if(!o.includes(where))return false;pull(s,p,id);if(where==='low'){m.cards.unshift(c);m.lo--}else m.cards.push(c);used(s,[id]);say(s,nm(s,p)+' played the '+cname(c));checkOut(s);return true}
-function swapRook(s,mi,id){const p=s.turn,m=s.melds[mi],c=s.hands[p].find(x=>x.id===id);if(!c)return false;const i=swapIndex(m,c);if(i<0||!canSwap(s,m,c))return false;const w=m.cards[i];m.cards[i]=pull(s,p,id);s.hands[p].push(w);s.owe.push(w.id);s.fresh=[w.id];say(s,nm(s,p)+' traded the '+cname(c)+' for a Rook');return true}
-function discardCard(s,id){if(s.owe.length)return false;const p=s.turn,c=pull(s,p,id);s.discard.push(c);say(s,nm(s,p)+' discarded the '+cname(c));if(!s.hands[p].length){endHand(s,p);return true}s.last=p;s.turn=(p+1)%s.players.length;s.phase='draw';s.fresh=[];return true}
+  ms.forEach(m=>{m.owner=p;m.cards.forEach(c=>pull(s,p,c.id));s.melds.push(m)});used(s,groups.flat());s.down[p]=true;ev(s,'down');say(s,nm(s,p)+' went down');checkOut(s);return true}
+function layOff(s,mi,id,where){const p=s.turn,m=s.melds[mi],c=s.hands[p].find(x=>x.id===id);if(!s.down[p]||!c)return false;const o=layOptions(m,c);where=where||o[0];if(!o.includes(where))return false;pull(s,p,id);if(where==='low'){m.cards.unshift(c);m.lo--}else m.cards.push(c);used(s,[id]);ev(s,'lay',{c,m:mi});say(s,nm(s,p)+' played the '+cname(c));checkOut(s);return true}
+function swapRook(s,mi,id){const p=s.turn,m=s.melds[mi],c=s.hands[p].find(x=>x.id===id);if(!c)return false;const i=swapIndex(m,c);if(i<0||!canSwap(s,m,c))return false;const w=m.cards[i];m.cards[i]=pull(s,p,id);s.hands[p].push(w);s.owe.push(w.id);s.fresh=[w.id];ev(s,'lay',{c,m:mi});say(s,nm(s,p)+' traded the '+cname(c)+' for a Rook');return true}
+function discardCard(s,id){if(s.owe.length)return false;const p=s.turn,c=pull(s,p,id);s.discard.push(c);ev(s,'toss',{c});say(s,nm(s,p)+' discarded the '+cname(c));if(!s.hands[p].length){endHand(s,p);return true}s.last=p;s.turn=(p+1)%s.players.length;s.phase='draw';s.fresh=[];return true}
 function checkOut(s){if(!s.hands[s.turn].length)endHand(s,s.turn)}
 function endHand(s,winner){s.winner=winner;if(winner>=0)say(s,nm(s,winner)+' went out');s.players.forEach((p,i)=>p.hist.push(handPts(s.hands[i])));s.phase=s.hand===HANDS.length-1?'done':'over'}
 function nextHand(s){s.hand++;s.dealer=(s.dealer+1)%s.players.length;deal(s)}
@@ -182,7 +184,7 @@ const PIP={r:'●',g:'▲',y:'■',b:'◆'};
 const BIRD='<svg viewBox="0 0 64 62" aria-hidden="true"><path fill="currentColor" d="M33 11C28 24 19 34 4 51l12-2-5 9 14-8c15-2 26-13 23-29l12-4-12-5C45 4 36 4 33 11Z"/><path d="M29 49v11m7-13v13" stroke="currentColor" stroke-width="3"/><path d="M31 25c-2 8-8 15-16 20 11-1 19-8 21-17Z" fill="#fff" opacity=".22"/><circle cx="41" cy="13" r="2" fill="#fff"/></svg>';
 const NAMES=['You','Ruth','Walter','June','Earl','Nell','Otis','Fern','Hank','Opal'];
 // newest first; the first one is this version
-const LOG=[["1.8", "Dec 27, 2026", ["Set cards aside in the set and run boxes any time, even between turns. They stay there until you lay down", "Tap a card in a box to take just that one back", "The phone’s back arrow closes a pop-up before it leaves the game"]], ["1.7", "Dec 26, 2026", ["Cards in your hand show what they’re worth"]], ["1.6", "Dec 26, 2026", ["New start screen: play the computer, multiplayer, or share one phone", "End game, on the start screen and in the menu"]], ["1.5", "Dec 26, 2026", ["All games is now called Home"]], ["1.4", "Dec 26, 2026", ["Report a bug from the yellow tab on the right edge"]], ["1.3", "Dec 26, 2026", ["Version number and this change log"]], ["1.2", "Dec 24, 2026", ["Everything on the table fits without scrolling", "Simpler top of the screen", "Play again, with the next player going first", "Multiplayer works on different networks"]], ["1.1", "Dec 24, 2026", ["Shorter How to play", "Multiplayer, each on your own phone"]], ["1.0", "", ["First version"]]],VER=LOG[0][0];
+const LOG=[["1.9", "Dec 27, 2026", ["Watch the cards move when other players take, buy, play or discard", "Computer players slow down so you can follow along", "The last few moves stay on the screen"]], ["1.8", "Dec 27, 2026", ["Set cards aside in the set and run boxes any time, even between turns. They stay there until you lay down", "Tap a card in a box to take just that one back", "The phone’s back arrow closes a pop-up before it leaves the game"]], ["1.7", "Dec 26, 2026", ["Cards in your hand show what they’re worth"]], ["1.6", "Dec 26, 2026", ["New start screen: play the computer, multiplayer, or share one phone", "End game, on the start screen and in the menu"]], ["1.5", "Dec 26, 2026", ["All games is now called Home"]], ["1.4", "Dec 26, 2026", ["Report a bug from the yellow tab on the right edge"]], ["1.3", "Dec 26, 2026", ["Version number and this change log"]], ["1.2", "Dec 24, 2026", ["Everything on the table fits without scrolling", "Simpler top of the screen", "Play again, with the next player going first", "Multiplayer works on different networks"]], ["1.1", "Dec 24, 2026", ["Shorter How to play", "Multiplayer, each on your own phone"]], ["1.0", "", ["First version"]]],VER=LOG[0][0];
 const verBtn=()=>`<button class="ver" data-a="news" id="ver">Version ${VER}, what’s new</button>`;
 const newsView=()=>`<h2>What’s new</h2>${LOG.map(([v,d,l])=>`<h3>Version ${v}${d?`<small>${d}</small>`:''}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('')}<div class="row"><button class="go" data-a="close" id="close">Close</button></div>`;
 const HOW=[['Goal','Have the lowest score after seven hands.'],['Draw','Take the discard, or a card from the deck.'],['Go down','When you hold everything this hand asks for, lay it all down at once. A set is 3 of the same number. A run is 4 in a row, all one color. The Rook is wild.'],['Add on','Once you’re down, add cards to anyone’s sets and runs.'],['Discard','End your turn by discarding one card.'],['Buying','Want a discard when it isn’t your turn? Buy it and take 1 from the deck too, up to 3 times a hand.'],['Scoring','When someone runs out of cards, everyone else scores what they’re holding.']];
@@ -249,7 +251,7 @@ function gameView(){
   const mine=me===g.turn,draw=mine&&g.phase==='draw',play=mine&&g.phase==='play',top=g.discard.at(-1),bc=g.phase==='buy'?buyChoice(g):null;
   let h=`<div id="game"><header class="top"><div><h2>Hand ${g.hand+1} of 7</h2><p>${handName(g.hand)}</p></div>${small()?'':'<button class="quiet" data-a="rules" id="rules">Rules</button>'}<button class="quiet" data-a="menu" id="menu">${small()?'Menu':'Scores'}</button></header>
   <div class="seats" style="--cols:${g.players.length<6?g.players.length:Math.ceil(g.players.length/2)}">${g.players.map((p,i)=>`<div class="pl ${i===g.turn?'on':''}"><b>${esc(p.name)}</b>${small()?`<span aria-label="${plural(g.hands[i].length,'card')}">${g.hands[i].length}</span>`:`${plural(g.hands[i].length,'card')}<br>${g.down[i]?'Is down':plural(g.buys[i],'buy')+' left'}`}</div>`).join('')}</div>
-  <div class="mid"><button class="pile ${draw?'can':''}" data-a="deck" id="deck" ${draw?'':'disabled'}>${back('big')}<span class="l">Deck</span></button><button class="pile ${draw&&top?'can':''}" data-a="disc" id="disc" ${draw&&top?'':'disabled'}>${top?face(top,'big'):'<span class="c big" style="opacity:.2"></span>'}<span class="l">Discard</span></button>${small()?`<div class="tell"><p class="last">${esc(g.log.at(-1)||'')}</p>%SAY%</div>`:`<ul class="log" aria-live="polite">${g.log.slice(-3).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`}</div>
+  <div class="mid"><button class="pile ${draw?'can':''}" data-a="deck" id="deck" ${draw?'':'disabled'}>${back('big')}<span class="l">Deck</span></button><button class="pile ${draw&&top?'can':''}" data-a="disc" id="disc" ${draw&&top?'':'disabled'}>${top?face(top,'big'):'<span class="c big" style="opacity:.2"></span>'}<span class="l">Discard</span></button>${small()?`<div class="tell">${g.log.slice(-3).map((l,i,a)=>`<p class="last ${i===a.length-1?'now':''}">${esc(l)}</p>`).join('')}%SAY%</div>`:`<ul class="log" aria-live="polite">${g.log.slice(-3).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`}</div>
   <div class="melds" id="melds">${g.melds.map((m,i)=>`<button class="meld ${hits(m)?'hit':''}" data-a="meld" data-i="${i}" id="meld${i}" ${play?'':'disabled'}><span class="nm">${esc(nm(g,m.owner))}</span><span class="cs">${meldCards(m)}</span></button>`).join('')||'<p>Nobody is down yet. Sets and runs will appear here.</p>'}</div><section class="me">`;
   let say='',btn='';
   if(net()&&g.phase==='buy'&&!(bc.people.includes(me)&&g.ans?.[me]==null)){say=bc.people.some(p=>g.ans?.[p]==null)?`Waiting to see who buys the ${cname(top)}…`:'One moment…'}else if(g.phase==='buy'&&bc.people.length){
@@ -274,15 +276,33 @@ function cardsOf(ids,p=ui.viewer){return(ids||[]).map(id=>g.hands[p].find(c=>c.i
 
 function draw(){setTimeout(tellBack);
   clearTimeout(timer);const f=document.activeElement?.id,sc=$('melds')?.scrollTop||0;
-  app.innerHTML=g?gameView():setupView();if(g)fit();if($('melds'))$('melds').scrollTop=sc;if(f&&$(f))$(f).focus({preventScroll:true});
+  const old=$('disc')?.querySelector('.c')?.cloneNode(true);app.innerHTML=g?gameView():setupView();if(g)fit();show(old);if($('melds'))$('melds').scrollTop=sc;if(f&&$(f))$(f).focus({preventScroll:true});
   save();if(g&&(net()?NET.host:!ui.modal))tick()}
+// ---------- cards moving on the screen when someone else plays ----------
+let shown=null,hold=0; // the last move shown, and how long to wait before the next one
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+function show(old){hold=0;if(!g){shown=null;return}const n=g.evn||0,E=shown!=null&&n>shown&&n-shown<=5?(g.evs||[]).filter(e=>e.n>shown&&e.by!==ui.viewer):[];shown=n;
+  const quick=g.players.length>4?.75:1;for(const e of E){const ms=(e.k==='draw'?600:1250)*quick,at=hold;hold+=ms;if(!still.matches)move(e,at,ms*.85,old)}}
+function move(e,at,ms,old){const seat=app.querySelectorAll('.pl')[e.by],disc=$('disc'),box=q=>q?.getBoundingClientRect();if(!seat)return;
+  if(e.k==='down'){g.melds.forEach((m,i)=>{if(m.owner===e.by)$('meld'+i)?.classList.add('just')});return}
+  const to={take:seat,draw:seat,toss:disc?.querySelector('.c'),lay:$('meld'+e.m)}[e.k],from={take:disc?.querySelector('.c'),draw:$('deck')?.querySelector('.c'),toss:seat,lay:seat}[e.k];if(!to||!from)return;
+  const a=box(from),b=box(to),d=document.createElement('div');d.innerHTML=e.k==='draw'?back('big fly'):face(e.c,'big fly');const c=d.firstChild;c.setAttribute('aria-hidden','true');document.body.append(c);
+  const w=c.offsetWidth,h=c.offsetHeight,pos=(r,k)=>`translate(${r.left+r.width/2-w/2}px,${r.top+r.height/2-h/2}px) scale(${k})`;c.style.left=c.style.top=0;
+  const lift=pos({...a.toJSON(),top:a.top+(e.k==='take'?-8:0)},1.08),K=e.k==='toss'?[{transform:pos(a,.35),offset:0},{transform:pos(b,1.08),offset:.45},{transform:pos(b,1.08),offset:.85},{transform:pos(b,1),offset:1}]
+    :e.k==='take'?[{transform:pos(a,1),offset:0},{transform:lift,offset:.15},{transform:lift,offset:.55},{transform:pos(b,.35),opacity:1,offset:.95},{transform:pos(b,.3),opacity:0,offset:1}]
+    :e.k==='lay'?[{transform:pos(a,.35),offset:0},{transform:pos(b,1),offset:.5},{transform:pos(b,1),opacity:1,offset:.85},{transform:pos(b,.6),opacity:0,offset:1}]
+    :[{transform:pos(a,1),opacity:1},{transform:pos(b,.35),opacity:.9}];
+  // until a discard lands, the card that was there before stays in view
+  let under=null;const top=e.k==='toss'?to:null;if(top){top.style.visibility='hidden';if(old&&old.getAttribute('aria-label')){under=old;under.removeAttribute('style');under.className+=' under';under.style.cssText=`position:fixed;left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;pointer-events:none`;document.body.append(under)}}
+  if(e.k==='lay')to.classList.add('just');
+  const done=()=>{c.remove();under?.remove();if(top)top.style.visibility=''},A=c.animate(K,{duration:ms,delay:at,easing:'ease-in-out',fill:'both'});A.onfinish=A.oncancel=done;setTimeout(done,at+ms+250)}
 // separate phones: each person answers on their own screen, and the nearest one in turn order who says yes gets the card
 function netBuy(p,m){if(!g||!g.players[p]?.human)return false;if(m.k==='unskip'){g.skip[p]=false;return true}if(g.phase!=='buy'||m.n!==g.turn+':'+g.log.length+':'+g.stock.length||!buyChoice(g).people.includes(p))return false;if(m.k==='skip')g.skip[p]=true;else(g.ans??={})[p]=m.k==='buy';return true}
 function buyKey(k){return{k,n:g.turn+':'+g.log.length+':'+g.stock.length}}
 function tick(){
-  if(net()&&g.phase==='buy'){const b=buyChoice(g);let who=b.ai;for(const p of b.people){const a=g.ans?.[p];if(a==null)return;if(a){who=p;break}}timer=setTimeout(()=>{finishDraw(g,who);g.ans={};undo=[];NET.push();draw()},350);return}
-  if(g.phase==='buy'){const b=buyChoice(g);if(b.people.length)return;timer=setTimeout(()=>{finishDraw(g,b.ai);undo=[];draw()},g.players[g.turn].human?350:600);return}
-  if((g.phase==='draw'||g.phase==='play')&&!g.players[g.turn].human)timer=setTimeout(()=>{if(multi())ui.viewer=null;aiStep(g);if(net())NET.push();draw()},750)}
+  if(net()&&g.phase==='buy'){const b=buyChoice(g);let who=b.ai;for(const p of b.people){const a=g.ans?.[p];if(a==null)return;if(a){who=p;break}}timer=setTimeout(()=>{finishDraw(g,who);g.ans={};undo=[];NET.push();draw()},hold+350);return}
+  if(g.phase==='buy'){const b=buyChoice(g);if(b.people.length)return;timer=setTimeout(()=>{finishDraw(g,b.ai);undo=[];draw()},hold+(g.players[g.turn].human?350:450));return}
+  if((g.phase==='draw'||g.phase==='play')&&!g.players[g.turn].human)timer=setTimeout(()=>{if(multi())ui.viewer=null;aiStep(g);if(net())NET.push();draw()},hold+(g.phase==='play'?450:650))}
 addEventListener('resize',()=>g&&fit());phone.addEventListener?.('change',()=>draw());document.fonts?.ready.then(()=>g&&fit());
 function err(t){ui.msg=t;ui.err=true}
 function clean(){ui.sel=[];ui.msg='';ui.err=false}
@@ -298,7 +318,7 @@ const act={
   page(_,id){ui.page=id;scrollTo(0,0)},bots(i){lobby.bots=Math.min(9,Math.max(2,lobby.bots+i))},
   ppl(i){if(i>0&&lobby.people.length<10)lobby.people.push('');if(i<0&&lobby.people.length>2)lobby.people.pop();fixMix()},mix(i){lobby.mix+=i;fixMix()},
   start(){kept={};g=newGame(roster());undo=[];clean();ui.viewer=ui.buyer=null},
-  resume(){load(saved)},home(){hub()},phones(){NET.lobby()},rejoin(){NET.resume()},rules(){ui.modal='rules'},how(){ui.modal='how'},menu(){ui.modal='menu'},news(){ui.modal='news'},close(){ui.modal=''},
+  resume(){shown=null;load(saved)},home(){hub()},phones(){NET.lobby()},rejoin(){NET.resume()},rules(){ui.modal='rules'},how(){ui.modal='how'},menu(){ui.modal='menu'},news(){ui.modal='news'},close(){ui.modal=''},
   again(){if(net()&&!NET.host)return;g=rematch(g);undo=[];clean();ui.viewer=ui.buyer=null;ui.modal=''},
   askend(){ui.modal='end'},endgame(){saved=null;store.set({lobby,sortBy});g=null;undo=[];ui.modal='';ui.page='';clean()},quit(){if(net()){g=null;ui.modal='';clean();NET.quit();return}saved=g.phase==='done'?null:pack();store.set(saved||{lobby,sortBy});g=null;ui.modal='';ui.page='';clean()},
   next(){if(net()&&!NET.host)return;nextHand(g);undo=[];clean();ui.viewer=ui.buyer=null},
