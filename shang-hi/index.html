@@ -28,11 +28,13 @@ button:disabled{opacity:.45;cursor:default}
 .hero{height:clamp(230px,38vh,340px);position:relative;overflow:hidden}
 .fan{position:absolute;left:50%;top:44px}
 .fan .c{position:absolute;width:124px;height:176px;margin-left:-62px;font-size:64px;border-radius:14px;transform-origin:50% 150%;box-shadow:0 3px 14px #0005}.fan .c{align-items:flex-start;justify-content:flex-start;padding:12px;font-size:44px}.fan .c small{font-size:20px;margin:6px 0 0 3px}.fan .c svg{width:100%;margin-top:26px}
-.form{padding:24px 16px 40px;width:100%;max-width:620px;margin:auto;align-self:start}
+.form{padding:24px 16px 40px;width:100%;max-width:620px;margin:0 auto;align-self:start}
 .form h1{font-size:46px}.form>p{margin:8px 0 18px}
-.count{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}.count b{font:400 30px var(--slab);min-width:42px;text-align:center}.count button{width:48px;font-size:22px;padding:0}
-.seat{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px;margin-bottom:8px}
-.seat input,.seat select{height:46px;border:0;border-radius:10px;padding:0 12px;background:var(--card);color:var(--ink);font-size:16px;width:100%}
+.home>p{margin:2px 0 0!important}.ways{display:grid;gap:10px;margin:14px 0}.ways .go{min-height:52px;font-size:18px}.way{display:flex;align-items:center;gap:14px;text-align:left;padding:12px 16px;min-height:72px;background:var(--card);color:var(--ink);border-radius:14px;font-weight:400;font-size:15px;line-height:1.3;width:100%}.way svg{width:40px;height:40px;flex:none;fill:none;stroke:var(--cloth);stroke-width:2.600;stroke-linecap:round;stroke-linejoin:round}.way b{display:block;font-size:19px}
+.cont{display:flex;gap:8px}.cont .go{flex:2 1 0;min-width:0}.cont button:not(.go){flex:1 1 0;min-width:0}
+.bk{display:flex;align-items:center;gap:12px;margin-bottom:14px}.form .bk h1{font-size:25px;margin:0}.bk button{min-height:44px;padding:6px 14px 6px 10px}.pan{background:var(--card);color:var(--ink);border-radius:14px;padding:12px;margin-bottom:12px}#setup.sub{grid-template-rows:1fr}
+.cnt{display:flex;align-items:center;justify-content:space-between;gap:12px}.step{display:flex;align-items:center;gap:12px}.step b{min-width:22px;text-align:center;font-size:20px}.step button{width:46px;min-height:46px;padding:0;font-size:24px;background:var(--cloth);color:#fff}.step button:disabled{opacity:.35}.nmin{height:46px;width:100%;border:2px solid #cfc7b2;border-radius:10px;padding:0 12px;background:#fff;color:var(--ink);font-size:16px;margin-top:8px}.cnt .nmin{margin:0;width:58%}
+@media(max-width:759px){#setup:not(.sub) .hero{height:clamp(120px,27dvh,230px)}#setup:not(.sub) .fan{top:22px;transform:scale(.78);transform-origin:0 0}.form.home{padding:12px 14px 14px}.home h1{font-size:34px!important}.home>p{font-size:15px}.home .ways{margin:10px 0;gap:8px}.way{padding:9px 14px;min-height:66px}.form .row.links{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:4px}.row.links button{min-height:44px;padding:6px 8px;font-size:15px}}
 .row{display:flex;gap:8px;flex-wrap:wrap}.form .row{margin-top:18px}.form .row button{flex:1 1 150px}
 /* table */
 #game{height:100%;max-width:1100px;margin:auto;display:grid;grid-template-rows:auto auto auto minmax(90px,1fr) auto}
@@ -179,17 +181,20 @@ const PIP={r:'●',g:'▲',y:'■',b:'◆'};
 const BIRD='<svg viewBox="0 0 64 62" aria-hidden="true"><path fill="currentColor" d="M33 11C28 24 19 34 4 51l12-2-5 9 14-8c15-2 26-13 23-29l12-4-12-5C45 4 36 4 33 11Z"/><path d="M29 49v11m7-13v13" stroke="currentColor" stroke-width="3"/><path d="M31 25c-2 8-8 15-16 20 11-1 19-8 21-17Z" fill="#fff" opacity=".22"/><circle cx="41" cy="13" r="2" fill="#fff"/></svg>';
 const NAMES=['You','Ruth','Walter','June','Earl','Nell','Otis','Fern','Hank','Opal'];
 // newest first; the first one is this version
-const LOG=[["1.5", "Dec 26, 2026", ["All games is now called Home"]], ["1.4", "Dec 26, 2026", ["Report a bug from the yellow tab on the right edge"]], ["1.3", "Dec 26, 2026", ["Version number and this change log"]], ["1.2", "Dec 24, 2026", ["Everything on the table fits without scrolling", "Simpler top of the screen", "Play again, with the next player going first", "Multiplayer works on different networks"]], ["1.1", "Dec 24, 2026", ["Shorter How to play", "Multiplayer, each on your own phone"]], ["1.0", "", ["First version"]]],VER=LOG[0][0];
+const LOG=[["1.6", "Dec 26, 2026", ["New start screen: play the computer, multiplayer, or share one phone", "End game, on the start screen and in the menu"]], ["1.5", "Dec 26, 2026", ["All games is now called Home"]], ["1.4", "Dec 26, 2026", ["Report a bug from the yellow tab on the right edge"]], ["1.3", "Dec 26, 2026", ["Version number and this change log"]], ["1.2", "Dec 24, 2026", ["Everything on the table fits without scrolling", "Simpler top of the screen", "Play again, with the next player going first", "Multiplayer works on different networks"]], ["1.1", "Dec 24, 2026", ["Shorter How to play", "Multiplayer, each on your own phone"]], ["1.0", "", ["First version"]]],VER=LOG[0][0];
 const verBtn=()=>`<button class="ver" data-a="news" id="ver">Version ${VER}, what’s new</button>`;
 const newsView=()=>`<h2>What’s new</h2>${LOG.map(([v,d,l])=>`<h3>Version ${v}${d?`<small>${d}</small>`:''}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('')}<div class="row"><button class="go" data-a="close" id="close">Close</button></div>`;
 const HOW=[['Goal','Have the lowest score after seven hands.'],['Draw','Take the discard, or a card from the deck.'],['Go down','When you hold everything this hand asks for, lay it all down at once. A set is 3 of the same number. A run is 4 in a row, all one color. The Rook is wild.'],['Add on','Once you’re down, add cards to anyone’s sets and runs.'],['Discard','End your turn by discarding one card.'],['Buying','Want a discard when it isn’t your turn? Buy it and take 1 from the deck too, up to 3 times a hand.'],['Scoring','When someone runs out of cards, everyone else scores what they’re holding.']];
-let g=null,timer=0,undo=[],seats=NAMES.map((n,i)=>({name:n,human:i===0})),count=4,sortBy='num';
-let ui={viewer:null,buyer:null,sel:[],slots:[],msg:'',err:false,modal:''};
+let g=null,timer=0,undo=[],sortBy='num';
+// how the next game is set up: your name against computer players, or everyone sharing this phone. 3 to 10 players in all.
+let lobby={me:'You',bots:3,people:['',''],mix:1};
+let ui={viewer:null,buyer:null,sel:[],slots:[],msg:'',err:false,modal:'',page:''};
 let NET=null;const net=()=>!!NET?.on;
 const people=()=>net()?[NET.seat]:g.players.map((p,i)=>p.human?i:-1).filter(i=>i>=0);
 const multi=()=>!net()&&people().length>1;
 const store={get(){try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch{}}};
-const pack=()=>({g,seats,count,sortBy,undo:undo.slice(-20)});
+const alone=()=>typeof NET==='undefined'||!NET?.on; // not in a multiplayer game
+const pack=()=>({g,lobby,sortBy,undo:undo.slice(-20)});
 let saved=null;
 function save(){if(g&&!net())store.set(pack())}
 function face(c,cls='',as=''){const t=wild(c)?BIRD+(as?`<em>${as}</em>`:''):c.n+`<small>${PIP[c.c]}</small>`;return`<span class="c ${c.c} ${cls}" role="img" aria-label="${cname(c)}">${t}</span>`}
@@ -197,12 +202,21 @@ const back=(cls='')=>`<span class="c back ${cls}">${BIRD}</span>`;
 function meldCards(m){return m.cards.map((c,i)=>face(c,'sm',wild(c)?(m.type==='set'?m.num:posNum(m.lo+i)):'')).join('')}
 function sorted(h){const k=c=>wild(c)?999:sortBy==='num'?c.n*10+COLORS.indexOf(c.c):COLORS.indexOf(c.c)*100+c.n;return[...h].sort((a,b)=>k(a)-k(b))}
 
-function setupView(){
+const ICON={solo:'<rect x="5" y="7" width="22" height="15" rx="3"/><path d="M11 27h10M16 22v5M12 13v2M20 13v2M12.500 18.500h7"/>',phones:'<rect x="4" y="8" width="10" height="18" rx="2.500"/><rect x="18" y="8" width="10" height="18" rx="2.500"/><path d="M11 4q5-3 10 0"/>',share:'<rect x="11" y="4" width="10" height="18" rx="2.500"/><path d="M5 17q0 10 10 10h10M21.500 23.500 25 27l-3.500 3.500"/>'};
+const way=(id,title,text,a)=>`<button class="way" data-a="${a||'page'}" data-id="${id}" id="${id}"><svg viewBox="0 0 32 32" aria-hidden="true">${ICON[id]}</svg><span><b>${title}</b>${text}</span></button>`;
+const step=(id,n,lo,hi)=>`<span class="step"><button data-a="${id}" data-i="-1" id="${id}-" aria-label="Fewer" ${n<=lo?'disabled':''}>−</button><b aria-live="polite">${n}</b><button data-a="${id}" data-i="1" id="${id}+" aria-label="More" ${n>=hi?'disabled':''}>+</button></span>`;
+const mixLow=()=>Math.max(0,3-lobby.people.length),fixMix=()=>{lobby.mix=Math.min(10-lobby.people.length,Math.max(mixLow(),lobby.mix))};
+function roster(){const share=ui.page==='share',P=share?lobby.people.map((n,i)=>n.trim()||'Player '+(i+1)):[lobby.me.trim()||'You'],spare=NAMES.slice(1).filter(n=>!P.includes(n));return[...P.map(name=>({name,human:true})),...spare.slice(0,share?lobby.mix:lobby.bots).map(name=>({name,human:false}))]}
+function setupView(){const pg=ui.page;
   const fan=[['r',12],['y',13],['w',0],['g',14],['b',1]].map(([c,n],i)=>face({c,n}).replace('class="',`style="transform:rotate(${(i-2)*15}deg)" class="`)).join('');
-  return`<div id="setup"><div class="hero gingham"><div class="fan">${fan}</div></div><div class="form"><h1>Shang-Hi</h1><p>Seven hands of sets and runs. Lowest score wins.</p>
-  <div class="count"><button data-a="less" id="less" aria-label="Fewer players">−</button><b>${count}</b><button data-a="more" id="more" aria-label="More players">+</button><span>players, ${decksFor(count)} decks</span></div>
-  ${seats.slice(0,count).map((p,i)=>`<div class="seat"><input id="name${i}" data-name="${i}" maxlength="14" value="${esc(p.name)}" aria-label="Player ${i+1} name"><select id="kind${i}" data-kind="${i}" aria-label="Player ${i+1} type"><option value="1" ${p.human?'selected':''}>Person</option><option value="0" ${p.human?'':'selected'}>Computer</option></select></div>`).join('')}
-  <div class="row"><button class="go" data-a="start" id="start">Deal a new game</button>${saved?.g?`<button data-a="resume" id="resume">Resume hand ${saved.g.hand+1}</button>`:''}<button class="quiet" data-a="how" id="how">How to play</button>${NET?`<button class="quiet" data-a="phones" id="phones">Multiplayer</button>${NET.saved()?'<button class="quiet" data-a="rejoin" id="rejoin">Rejoin phone game</button>':''}`:''}${hub?'<button class="quiet" data-a="home" id="home">Home</button>':''}</div>${verBtn()}</div></div>${modal()}`}
+  if(!pg)return`<div id="setup"><div class="hero gingham"><div class="fan">${fan}</div></div><div class="form home"><h1>Shang-Hi</h1><p>Seven hands of sets and runs. Lowest score wins.</p>
+  <div class="ways">${saved?.g?`<div class="cont"><button class="go" data-a="resume" id="resume">Continue, hand ${saved.g.hand+1}</button><button data-a="askend" id="askend">End game</button></div>`:''}${way('solo','Play the computer','Just you against the computer')}${NET?way('phones','Multiplayer','Everyone on their own phone','phones')+(NET.saved()?'<button data-a="rejoin" id="rejoin">Rejoin multiplayer game</button>':''):''}${way('share','Share this phone','Pass it around on each turn')}</div>
+  <div class="row links"><button data-a="how" id="how">How to play</button>${hub?'<button data-a="home" id="home">Home</button>':''}</div>${verBtn()}</div></div>${modal()}`;
+  const share=pg==='share',n=lobby.people.length;if(share)fixMix();const all=roster().length;
+  return`<div id="setup" class="sub"><div class="form"><header class="bk"><button data-a="page" data-id="" id="back">‹ Back</button><h1>${share?'Share this phone':'Play the computer'}</h1></header>
+  <div class="pan">${share?`<div class="cnt"><b>People</b>${step('ppl',n,2,10)}</div>${lobby.people.map((v,i)=>`<input class="nmin" id="who${i}" data-p="${i}" maxlength="14" autocomplete="off" placeholder="Player ${i+1}" value="${esc(v)}" aria-label="Player ${i+1} name">`).join('')}<div class="cnt" style="margin-top:12px"><b>Computer players</b>${step('mix',lobby.mix,mixLow(),10-n)}</div>`
+    :`<label class="cnt"><b>Your name</b><input class="nmin" id="me" data-p="me" maxlength="14" autocomplete="off" value="${esc(lobby.me)}"></label><div class="cnt" style="margin-top:12px"><b>Computer players</b>${step('bots',lobby.bots,2,9)}</div>`}</div>
+  <p>${all} players, ${decksFor(all)} decks.</p><div class="row"><button class="go" data-a="start" id="start">Deal the cards</button></div></div></div>${modal()}`}
 
 function scoreTable(){const best=Math.min(...g.players.map(total));return`<div class="scroll"><table><thead><tr><th>Player</th>${HANDS.map((_,i)=>`<th>${i+1}</th>`).join('')}<th>Total</th></tr></thead><tbody>${[...g.players].sort((a,b)=>total(a)-total(b)).map(p=>`<tr><td>${esc(p.name)}${p.hist.length&&total(p)===best?' ★':''}</td>${HANDS.map((_,i)=>`<td>${p.hist[i]??''}</td>`).join('')}<td>${total(p)}</td></tr>`).join('')}</tbody></table></div>`}
 function modal(){const m=ui.modal;if(!m)return'';let b='';
@@ -213,7 +227,8 @@ function modal(){const m=ui.modal;if(!m)return'';let b='';
   <h3>The Rook</h3><ul><li>It is wild. If you hold the card it stands for, trade for it. You must play that Rook the same turn.</li><li>If you aren’t down yet, you can trade only when you are ready to lay down your whole hand with it.</li></ul>
   <h3>Scoring cards left in hand</h3><ul><li>1 to 9: 5 points. 10 to 14: 10 points. Rook: 20 points.</li><li>The hand ends when someone runs out of cards. A final discard isn't required. Lowest total wins.</li></ul><div class="row"><button data-a="close" id="close">Close</button></div>`;
   if(m==='news')b=newsView();
-  if(m==='menu')b=`<h2>Scores</h2>${scoreTable()}<div class="row"><button class="go" data-a="close" id="close">Back to game</button><button data-a="rules" id="mrules">Rules</button><button data-a="quit" id="quit">Leave game</button></div>${verBtn()}`;
+  if(m==='end')b=`<h2>End this game?</h2><p>It will be gone for good. To finish it later, leave it instead.</p><div class="row"><button class="go" data-a="close" id="close">Keep the game</button><button data-a="endgame" id="endgame">End game</button></div>`;
+  if(m==='menu')b=`<h2>Scores</h2>${scoreTable()}<div class="row"><button class="go" data-a="close" id="close">Back to game</button><button data-a="rules" id="mrules">Rules</button><button data-a="quit" id="quit">Leave game</button>${alone()&&g.phase!=='done'?'<button data-a="askend" id="askend">End game</button>':''}</div>${verBtn()}`;
   if(m.pick)b=`<h2>${esc(m.title)}</h2><div class="row">${m.pick.map((o,i)=>`<button data-a="pick" data-i="${i}" id="pick${i}">${esc(o.label)}</button>`).join('')}<button data-a="close" id="close">Cancel</button></div>`;
   return`<div class="over" role="dialog" aria-modal="true"><div class="box">${b}</div></div>`}
 function endView(){const done=g.phase==='done',best=Math.min(...g.players.map(total)),w=g.players.filter(p=>total(p)===best).map(p=>esc(p.name)).join(' and ');
@@ -276,11 +291,12 @@ function toMeld(i){const cs=cardsOf(ui.sel),m=g.melds[i];if(!cs.length)return er
   const t=JSON.parse(JSON.stringify(g));let left=cs.map(c=>c.id),moved=true;while(left.length&&moved){moved=false;for(const id of[...left])if(t.phase==='play'&&layOff(t,i,id)){left=left.filter(x=>x!==id);moved=true}}
   if(left.length)return err('Those cards don’t all fit there.');mark();g=t;clean()}
 const act={
-  less(){count=Math.max(3,count-1)},more(){count=Math.min(10,count+1)},
-  start(){const ps=seats.slice(0,count).map((p,i)=>({name:(p.name.trim()==='You'&&seats.slice(0,count).filter(x=>x.human).length>1?'':p.name.trim())||'Player '+(i+1),human:p.human}));g=newGame(ps);undo=[];clean();ui.viewer=ui.buyer=null},
+  page(_,id){ui.page=id;scrollTo(0,0)},bots(i){lobby.bots=Math.min(9,Math.max(2,lobby.bots+i))},
+  ppl(i){if(i>0&&lobby.people.length<10)lobby.people.push('');if(i<0&&lobby.people.length>2)lobby.people.pop();fixMix()},mix(i){lobby.mix+=i;fixMix()},
+  start(){g=newGame(roster());undo=[];clean();ui.viewer=ui.buyer=null},
   resume(){load(saved)},home(){hub()},phones(){NET.lobby()},rejoin(){NET.resume()},rules(){ui.modal='rules'},how(){ui.modal='how'},menu(){ui.modal='menu'},news(){ui.modal='news'},close(){ui.modal=''},
   again(){if(net()&&!NET.host)return;g=rematch(g);undo=[];clean();ui.viewer=ui.buyer=null;ui.modal=''},
-  quit(){if(net()){g=null;ui.modal='';clean();NET.quit();return}saved=g.phase==='done'?null:pack();store.set(saved||{seats,count,sortBy});g=null;ui.modal='';clean()},
+  askend(){ui.modal='end'},endgame(){saved=null;store.set({lobby,sortBy});g=null;undo=[];ui.modal='';ui.page='';clean()},quit(){if(net()){g=null;ui.modal='';clean();NET.quit();return}saved=g.phase==='done'?null:pack();store.set(saved||{lobby,sortBy});g=null;ui.modal='';ui.page='';clean()},
   next(){if(net()&&!NET.host)return;nextHand(g);undo=[];clean();ui.viewer=ui.buyer=null},
   reveal(){ui.viewer=wanted();clean()},
   deck(){clean();undo=[];passDiscard(g)},disc(){clean();undo=[];takeDiscard(g)},
@@ -297,9 +313,9 @@ const act={
   toss(){const id=ui.sel[0];if(discardCard(g,id)){undo=[];ui.sel=[];ui.msg='';ui.err=false;if(multi()&&!g.players[g.turn].human&&g.phase==='draw')ui.viewer=null}},
   undo(){g=JSON.parse(undo.pop());clean()},sort(){sortBy=sortBy==='num'?'color':'num'}};
 function keep(){ui.sel=[];ui.msg='';ui.err=false}
-function load(d){if(!d)return;seats=d.seats||seats;count=d.count||count;sortBy=d.sortBy||sortBy;if(d.g){g=d.g;undo=d.undo||[];ui.viewer=ui.buyer=null;clean()}}
+function load(d){if(!d)return;if(d.lobby)lobby={...lobby,...d.lobby};else if(d.seats?.[0]?.name)lobby.me=d.seats[0].name;sortBy=d.sortBy||sortBy;if(d.g){g=d.g;undo=d.undo||[];ui.viewer=ui.buyer=null;clean()}}
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const k=b.dataset.a;if(net()&&['buy','nobuy','skip','unskip'].includes(k)){const m=buyKey(k);if(NET.host){if(netBuy(NET.seat,m))NET.push()}else{NET.msg(m);if(k!=='unskip')(g.ans??={})[NET.seat]=k==='buy'}draw();return}const was=net()&&g?JSON.stringify(g):0;act[k](+b.dataset.i,b.dataset.id);if(was&&g&&net()&&was!==JSON.stringify(g))NET.push();draw()});
-app.addEventListener('input',e=>{const d=e.target.dataset;if(d.name)seats[d.name].name=e.target.value;if(d.kind)seats[d.kind].human=e.target.value==='1'});
+app.addEventListener('input',e=>{const d=e.target.dataset;if(d.p==='me')lobby.me=e.target.value;else if(d.p)lobby.people[d.p]=e.target.value});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.modal){ui.modal='';draw()}});
 // what a bug report says about the game (read by the site's bug tab)
 window.bugState=()=>g?JSON.stringify(g):'';
