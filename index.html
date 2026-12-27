@@ -46,6 +46,12 @@ document.getElementById('how').addEventListener('click',e=>{if(e.target.id==='ho
 window.gameHub=()=>{location.hash='';show()};
 home.addEventListener('click',e=>{const b=e.target.closest('.g');if(!b)return;if(e.target.closest('[data-how]')){const d=document.getElementById('how');d.querySelector('h2').textContent=b.querySelector('h2').textContent;d.querySelector('ul').innerHTML=HOW[b.dataset.g].map(([a,t])=>`<li><b>${a}</b><span>${t}</span></li>`).join('');d.showModal();d.scrollTop=0}else{location.hash=b.dataset.g;show()}});
 addEventListener('hashchange',show);show();
+// The phone's back arrow closes whatever is open on top first: a menu here or a pop-up inside a game.
+const topBox=()=>[...document.querySelectorAll('dialog[open]')].at(-1),inGame=()=>{try{const w=frame?.contentWindow;return w?.popOpen?.()?w:null}catch{return null}};let going=false;
+window.backSync=()=>{if(going)return;const on=topBox()||inGame(),box=!!history.state?.box;if(on&&!box)history.pushState({box:1},'');else if(!on&&box){going=true;history.back()}};
+addEventListener('popstate',()=>{const mine=going;going=false;if(!mine&&!history.state?.box){const d=topBox();if(d)d.close();else inGame()?.popClose()}setTimeout(backSync)});
+if(history.state?.box)history.replaceState(null,'');
+new MutationObserver(()=>backSync()).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['open']});
 if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

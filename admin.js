@@ -25,11 +25,10 @@ function login(msg=''){const a=el('input',{type:'password',autocomplete:'off',pl
       else s.textContent=r.wait?'Too many wrong tries. Wait 10 minutes.':r.closed?'No code is set, and the time to choose one ran out. Run setup in the sheet’s script first.':r.error?'Something went wrong in the sheet’s script.':'That’s not the code.'}
     catch{s.textContent='Couldn’t reach the reports. Check your internet.'}go.disabled=false};
   d.replaceChildren(top_('Bug reports'),t,f)}
-function show(r){badge(r.open);const s=el('p');s.setAttribute('role','status');
-  const item=x=>{const L=x.more.split('\n'),li=el('li',{className:x.done?'ok':''}),b=el('button',{type:'button',className:x.done?'':'go',textContent:x.done?'Not done':'Mark as done'});
-    b.onclick=async()=>{b.disabled=true;try{const n=await ask('done',{row:x.row,at:x.at,done:!x.done});if(n.ok){const y=d.scrollTop;show(n);d.scrollTop=y;return}s.textContent='That didn’t save.'}catch{s.textContent='Couldn’t reach the reports. Check your internet.'}b.disabled=false};
-    li.append(el('strong',{textContent:x.text}),el('small',{textContent:(L[0]||'')+' · '+new Date(x.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+(x.done?' · Done':'')}),el('details',{},el('summary',{textContent:'Details'}),el('pre',{textContent:x.more})),b);return li};
-  const open_=r.list.filter(x=>!x.done),done=r.list.filter(x=>x.done),kids=[top_('Bug reports'),el('p',{textContent:open_.length?open_.length+(open_.length===1?' report':' reports')+' to look at':'Nothing new. All caught up!'}),s];
+function show(r){badge(r.open);
+  const item=x=>{const L=x.more.split('\n'),li=el('li',{className:x.done?'ok':''});
+    li.append(el('strong',{textContent:x.text}),el('small',{textContent:(L[0]||'')+' · '+new Date(x.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+(x.done?' · Done':'')}),el('details',{},el('summary',{textContent:'Details'}),el('pre',{textContent:x.more})));return li};
+  const open_=r.list.filter(x=>!x.done),done=r.list.filter(x=>x.done),kids=[top_('Bug reports'),el('p',{textContent:open_.length?open_.length+(open_.length===1?' report':' reports')+' to look at':'Nothing new. All caught up!'})];
   if(open_.length)kids.push(el('ul',{},...open_.map(item)));if(done.length)kids.push(el('details',{},el('summary',{textContent:`Done (${done.length})`}),el('ul',{},...done.map(item))));
   kids.push(el('div',{className:'r'},shut(),el('button',{type:'button',textContent:'Refresh',onclick:open}),el('button',{type:'button',textContent:'Hide on this phone',onclick:()=>{remember('');badge(0);d.close()}})));d.replaceChildren(...kids)}
 async function open(){if(!d.open)d.showModal();if(!key)return login();d.replaceChildren(top_('Bug reports'),el('p',{textContent:'Loading…'}),el('div',{className:'r'},shut()));
