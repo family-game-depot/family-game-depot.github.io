@@ -9,7 +9,7 @@ document.head.append(css);
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const d=el('dialog',{id:'adm'});document.body.append(d);
 let key='';try{key=localStorage.getItem(KEY)||''}catch{}
-const remember=k=>{key=k;try{k?localStorage.setItem(KEY,k):localStorage.removeItem(KEY)}catch{}};
+const remember=k=>{key=k;try{k?localStorage.setItem(KEY,k):localStorage.removeItem(KEY)}catch{}window.showTests?.()};
 const digest=async c=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('family-game-depot:'+c)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const ask=async(what,more={},k=key)=>(await fetch(API,{method:'POST',body:JSON.stringify({what,key:k,...more})})).json();
 function badge(n){const t=document.getElementById('bugtab');if(!t)return;t.querySelector('b')?.remove();if(key&&n)t.append(el('b',{textContent:n>99?'99+':n}));t.setAttribute('aria-label','Report a bug'+(key&&n?`. ${n} reports waiting`:''));
