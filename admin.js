@@ -9,7 +9,7 @@ document.head.append(css);
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const d=el('dialog',{id:'adm'});document.body.append(d);
 let key='';try{key=localStorage.getItem(KEY)||''}catch{}
-const remember=k=>{key=k;try{k?localStorage.setItem(KEY,k):localStorage.removeItem(KEY)}catch{}window.showTests?.()};
+const remember=k=>{key=k;try{k?localStorage.setItem(KEY,k):localStorage.removeItem(KEY)}catch{}window.showTests?.();window.bugPass?.show()};
 const digest=async c=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('family-game-depot:'+c)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const ask=async(what,more={},k=key)=>(await fetch(API,{method:'POST',body:JSON.stringify({what,key:k,...more})})).json();
 function badge(n){const t=document.getElementById('bugtab');if(!t)return;t.querySelector('b')?.remove();if(key&&n)t.append(el('b',{textContent:n>99?'99+':n}));t.setAttribute('aria-label','Report a bug'+(key&&n?`. ${n} reports waiting`:''));
@@ -19,12 +19,13 @@ const top_=t=>el('h2',{textContent:t,tabIndex:-1,autofocus:true}),shut=()=>el('b
 function login(msg=''){const a=el('input',{type:'password',autocomplete:'off',placeholder:'Code'}),b=el('input',{type:'password',autocomplete:'off',placeholder:'Type it again'}),s=el('p',{textContent:msg}),go=el('button',{className:'go',textContent:'Open'}),t=el('p',{textContent:'Enter your code.'});a.setAttribute('aria-label','Code');b.setAttribute('aria-label','Code again');s.setAttribute('role','status');b.style.display='none';let fresh=false;
   const f=el('form',{},a,b,s,el('div',{className:'r'},go,shut()));f.onsubmit=async e=>{e.preventDefault();const c=a.value;if(!c)return;
     if(fresh){if(c.length<8){s.textContent='Use at least 8 letters or numbers.';return}if(c!==b.value){s.textContent='Those two don’t match.';return}}
+    if(!fresh&&window.bugPass?.set(await digest('reporter:'+c.trim()))){a.blur();d.replaceChildren(top_('Bug reporting is on'),el('p',{textContent:'Tap the yellow bug tab on the right edge any time something goes wrong.'}),el('div',{className:'r'},shut()));return}
     go.disabled=true;s.textContent='Checking…';try{const k=await digest(c),r=await ask(fresh?'choose':'list',{},k);
       if(r.ok){remember(k);show(r);return}
       if(r.choose){fresh=true;b.style.display='';t.textContent='No code has been set yet. The one you type here becomes the code. Make it hard to guess.';go.textContent='Set the code';s.textContent='';b.focus()}
       else s.textContent=r.wait?'Too many wrong tries. Wait 10 minutes.':r.closed?'No code is set, and the time to choose one ran out. Run setup in the sheet’s script first.':r.error?'Something went wrong in the sheet’s script.':'That’s not the code.'}
     catch{s.textContent='Couldn’t reach the reports. Check your internet.'}go.disabled=false};
-  d.replaceChildren(top_('Bug reports'),t,f)}
+  d.replaceChildren(top_('Bug reports'),t,f);if(window.bugPass?.on())d.append(el('div',{className:'r',style:'margin-top:10px'},el('button',{type:'button',textContent:'Turn off bug reporting on this phone',onclick:()=>{window.bugPass.set('');d.close()}})))}
 function show(r){badge(r.open);
   const item=x=>{const L=x.more.split('\n'),li=el('li',{className:x.done?'ok':''});
     li.append(el('strong',{textContent:x.text}),el('small',{textContent:(L[0]||'')+' · '+new Date(x.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+(x.done?' · Done':'')}),el('details',{},el('summary',{textContent:'Details'}),el('pre',{textContent:x.more})));return li};
