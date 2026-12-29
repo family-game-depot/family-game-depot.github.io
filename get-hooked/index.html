@@ -137,7 +137,7 @@ const ACT={
  bstringer:A('Broken Stringer','Instant','An opponent discards a random fish from their stringer.'),
  diver:A('Devious Diver','Instant','Trade a fish on your stringer for the smallest large fish on an opponent’s. Large is 5 points or more.'),
  tale:A('Fish Tale','Instant','Discard a fish from your stringer and put a bigger one from your hand in its place.'),
- tracker:A('Fish Tracker','Instant','Choose any player, even yourself. Their fish go face down and you take one. It goes straight on your stringer.'),
+ tracker:A('Fish Finder','Instant','Choose any player, even yourself. Their fish go face down and you take one. It goes straight on your stringer.'),
  choice:A('Fisherman’s Choice','Instant','Draw 3 cards, then discard any 3.'),
  guide:A('Fishing Guide','Instant','Go to any open spot and put on any lure.'),
  memories:A('Fishing Memories','Instant','Take any card from the discard pile.'),
@@ -151,7 +151,7 @@ const ACT={
  storm:A('Lightning Storm','Instant','Send every opponent’s boat back to the Dock.'),
  limit:A('Limit','Instant','An opponent with 2 or more of the same fish must discard one of them.'),
  angler:A('Master Angler','Instant','Play as many action cards as you want this turn, each one once.'),
- monster:A('Monster Engine','Instant','Move your boat to any open spot.'),
+ monster:A('Fly Fishing','Instant','Move your boat to any open spot.'),
  newday:A('New Day','Instant','Any player you choose discards their hand and draws 5.'),
  cast:A('Perfect Cast','Instant','Draw 3 cards.'),
  quick:A('Quick Catch','Instant','Catch a fish worth 3 or less from your hand, wherever you are.'),
@@ -550,8 +550,8 @@ const undoBtn=long=>canUndo()?`<button data-a="undo" id="undo"><svg viewBox="0 0
 let g=null,timer=0,saved=null,ui={viewer:null,sel:null,modal:'',msg:'',give:[],get:[],peek:null,page:'',pick:null},cfg={v:2,shark:true,extra:true,style:'mine',board:'drawn'};
 // To use the drawn cards again, set style to 'drawn' here and in load(). 'mine' = the uploaded card pictures, 'drawn' = the drawings in ART. Two cards are named differently on each.
 const PICS={},KEEP=[];if(typeof CARD_PICS!=='undefined')for(const[k,b]of Object.entries(CARD_PICS)){const raw=atob(b),u=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i);PICS[k]=URL.createObjectURL(new Blob([u],{type:'image/webp'}));const im=new Image();im.src=PICS[k];KEEP.push(im)}
-const photo=()=>cfg.style!=='drawn'&&KEEP.length>0,NAMES2={tracker:['Fish Finder','Fish Tracker'],monster:['Fly Fishing','Monster Engine']};
-const setStyle=v=>{cfg.style=v;for(const k in NAMES2)ACT[k].name=NAMES2[k][photo()?0:1]};
+const photo=()=>cfg.style!=='drawn'&&KEEP.length>0;
+const setStyle=v=>{cfg.style=v};
 // matching fish on a stringer sit in one fanned pile
 const piles=l=>{const by={};for(const c of l)(by[c.k]??=[]).push(c);return Object.values(by).sort((a,b)=>val(b[0].k)-val(a[0].k)).map(p=>{const n=p.length,k=p[0].k,lk=p.filter(c=>c.lock).length,dy=n>1?Math.min(20,80/(n-1)):0,dx=n>1?Math.min(7,28/(n-1)):0;
   return`<div class="pile" style="width:${92+dx*(n-1)}px"><span class="fan">${p.map((c,i)=>`<span style="margin:${i?dy-134:0}px 0 0 ${dx*i}px">${photo()&&PICS[k]?pic(k):fishSvg(k)}</span>`).join('')}</span>${info(p[0]).name}${n>1?` ×${n}<br>${val(k)*n} points`:`<br>${val(k)} ${Math.abs(val(k))===1?'point':'points'}`}${lk?`<br>${n>1?lk+' locked':'Locked'}`:''}</div>`}).join('')};
