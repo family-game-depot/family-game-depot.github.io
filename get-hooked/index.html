@@ -245,7 +245,7 @@ const blastable=s=>{const x=mySide(s);return noAdd(s)||at(s,'pollution',x.spot)?
 const busy=s=>!!(s.picking||s.tossing||s.pulling);
 // fishing step: one of these, then the turn ends
 function fishStep(s,o){const p=me(s),x=mySide(s);if(s.winner!=null||busy(s))return false;
-  if(o.blast){const f=blastable(s);if(!p.blast||!f.length)return false;const b=take(p,any(s,f).id);s.discard.push(b);say(s,'The dynamite blew up a '+FISH[b.k].name);land(s,p,f.filter(c=>c.id!==b.id).map(c=>c.id))}
+  if(o.blast){const f=blastable(s);if(!p.blast||!f.length)return false;const b=take(p,any(s,f).id);s.discard.push(b);say(s,'The dynamite blew up '+(b.k==='shark'?'':'a ')+FISH[b.k].name);land(s,p,f.filter(c=>c.id!==b.id).map(c=>c.id))}
   else if(o.catch){const ids=[].concat(o.catch),cs=ids.map(id=>p.hand.find(c=>c.id===id));if(!ids.length||new Set(ids).size!==ids.length||ids.length>(p.net?3:1)||cs.some(c=>!c||!canCatch(s,c)))return false;land(s,p,ids)}
   else if(o.move!=null){if(!canMove(s)||o.move===x.spot||boatAt(s,o.move)>=0)return false;x.spot=o.move;say(s,p.name+' moved to '+SPOTS[o.move])}
   else if(o.lure!=null){if(snagged(s)||o.lure===p.lure)return false;p.lure=o.lure;say(s,p.name+' tied on the '+LURES[o.lure])}
@@ -519,7 +519,7 @@ function happen(){if(!tester()||!g)return;const n=g.seq||0,has=g.sides.map(s=>s.
   const fresh=has.flatMap((h,i)=>h.filter(d=>!was.has[i].includes(d)).map(d=>g.sides[i].stringer.find(c=>c.id===d).k)).filter(k=>FISH[k]);
   if(!cuts.ms&&anim.on&&tv.on)for(const n of['s',0,1,2,3])moosePic(n);
   if(L.some(x=>x.k==='dynamite'))Object.keys(FISH).forEach(fishPic);
-  if(big){const t=big.k==='high'?L.flatMap(x=>x.hit?.ps||[])[0]:big.k==='anchor'?g.players.findIndex(p=>p.side===g.sides.findIndex((s,i)=>i!==g.players[big.by].side&&boatWas[i]&&boatWas[i].s.slice(2)!=s.spot)):big.by;launch(SC[big.k],wait,g.players[t]?.side)}else if(boom){const z=L[L.indexOf(boom)+1];fishy=[Object.keys(FISH).find(k=>boom.t.endsWith(' a '+FISH[k].name)||boom.t.endsWith(' '+FISH[k].name)),...(z?.ks||(z?.k?[z.k]:[]))].filter(Boolean).slice(0,9);launch('boom',wait,g.players[boom.by]?.side)}else{const b=L.find(x=>x.ate);if(b)launch('bite',wait,g.players[b.by]?.side)}
+  if(big){const t=big.k==='high'?L.flatMap(x=>x.hit?.ps||[])[0]:big.k==='anchor'?g.players.findIndex(p=>p.side===g.sides.findIndex((s,i)=>i!==g.players[big.by].side&&boatWas[i]&&boatWas[i].s.slice(2)!=s.spot)):big.by;launch(SC[big.k],wait,g.players[t]?.side)}else if(boom){const z=L[L.indexOf(boom)+1];fishy=[Object.keys(FISH).find(k=>boom.t.replace(/^.*blew up (a )?/,'')===FISH[k].name),...(z?.ks||(z?.k?[z.k]:[]))].filter(Boolean).slice(0,9);launch('boom',wait,g.players[boom.by]?.side)}else{const b=L.find(x=>x.ate);if(b)launch('bite',wait,g.players[b.by]?.side)}
   const show=tv.on&&!calm();if(show&&L.some(x=>x.k==='clogged'&&/ played /.test(x.t)))snd.play('clog',wait);const once=L.find(x=>(x.k==='pollution'||x.k==='sharkbait')&&/ played /.test(x.t));if(once&&show)snd.play(once.k==='pollution'?'goo':'creep',wait);
   // the reel, catch splashes and lure plop are switched off for now: set CATCH to true to bring them back
   if(!CATCH)return;
