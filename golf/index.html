@@ -218,7 +218,7 @@ window.bugInfo=()=>{const L=[CONF.name+' '+VER+(net()?', multiplayer, '+(NET.hos
 function setG(v){if(!v||!g||g.turn!==v.turn||g.round!==v.round)clean();g=v;if(!g)ui.modal='';draw()}
 if(hub&&parent.canNet&&typeof Net==='function')NET=Net({game:CONF.letter,title:CONF.name,min:CONF.min,max:CONF.max,get:()=>g,set:setG,actor:g=>g.winner==null?g.turn:-1,
   start(names,bots){const spare=NAMES.slice(1).filter(n=>!names.includes(n)),ps=[...names.map(name=>({name,human:true})),...Array.from({length:bots},(_,i)=>({name:spare[i],human:false}))];ui.modal='';clean();shown=null;return{g:newGame(ps,0,gameOpts(ps.length)),order:ps.map((p,i)=>p.human?i:-1)}}});
-function boot(d){const s=store.get();if(d?.g)load(d);else{saved=s;load(s&&{...s,g:null})}draw();if(NET&&new RegExp('^#'+CONF.letter+'[A-Z0-9]{4}$','i').test(location.hash)){const r=NET.saved(),c=location.hash.slice(1).toUpperCase();r&&r.code===c?NET.resume():NET.join(c)}}
+function boot(d){const s=store.get();if(s?.g&&(s.g.done||s.g.phase==='done'))s.g=null;if(d?.g)load(d);else{saved=s;load(s&&{...s,g:null})}draw();if(NET&&new RegExp('^#'+CONF.letter+'[A-Z0-9]{4}$','i').test(location.hash)){const r=NET.saved(),c=location.hash.slice(1).toUpperCase();r&&r.code===c?NET.resume():NET.join(c)}}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>pack());
 hot?.ready?hot.ready(boot):boot(hot?.data);
 }
