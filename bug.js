@@ -18,7 +18,7 @@ tab.addEventListener('click',()=>{info=details();note.textContent='';d.showModal
 const FORM='https://docs.google.com/forms/d/e/1FAIpQLSdlJBxvCihr2GL890N9XczkO0ueGn6yGhq5oJrM1KJPxFoJoQ/formResponse',KEY='game-table-bugs';
 const waiting=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch{return[]}},keep=l=>{try{localStorage.setItem(KEY,JSON.stringify(l))}catch{}};
 const send=([what,more])=>{const f=new URLSearchParams({'entry.477380809':what,'entry.282152425':more});const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);return fetch(FORM,{method:'POST',mode:'no-cors',body:f,signal:c.signal}).finally(()=>clearTimeout(t))};
-let busy=null;const flush=()=>busy??=(async()=>{try{for(let l;(l=waiting()).length;){await send(l[0]);l=waiting();l.shift();keep(l)}return true}catch{return false}finally{busy=null}})();
+let busy=null;const flush=()=>busy??=(async()=>{await 0;try{for(let l;(l=waiting()).length;){await send(l[0]);l=waiting();l.shift();keep(l)}return true}catch{return false}finally{busy=null}})();
 const toast=t=>{document.getElementById('bugnote')?.remove();const n=document.createElement('div');n.id='bugnote';n.setAttribute('role','status');n.textContent=t;document.body.append(n);setTimeout(()=>n.remove(),2600)};
 addEventListener('online',()=>flush());flush();
 d.addEventListener('click',async e=>{const k=e.target.dataset?.b;if(k==='no'){d.close();return}if(k!=='send')return;
