@@ -1,5 +1,5 @@
 // Bug reports: a small tab on the right edge, on top of everything. It only shows on phones where the bug reporting code, or the bug list code, was entered (admin.js).
-// PASS is a scrambled copy of the bug reporting code. Changing it turns the tab off everywhere until the new code is entered.
+// The sheet's script checks who is sending. A phone that isn't on the list in the sheet can't get a report in, even if it makes the tab show.
 // To remove it, delete the bug.js line in build.py's page and rebuild.
 {
 const css=document.createElement('style');css.textContent=`#bugtab{position:fixed;right:0;top:22%;z-index:50;width:26px;height:50px;padding:0;border:1px solid #17202e;border-right:0;border-radius:11px 0 0 11px;background:#ffd23f;color:#17202e;display:grid;place-items:center;cursor:pointer;opacity:.85;touch-action:manipulation}#bugtab[hidden]{display:none}#bugtab svg{width:18px;height:18px}
@@ -9,8 +9,11 @@ const tab=document.createElement('button'),d=document.createElement('dialog');
 tab.id='bugtab';tab.setAttribute('aria-label','Report a bug');tab.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><path d="M8 9a4 4 0 0 1 8 0M7 10h10v5a5 5 0 0 1-10 0ZM12 11v8M9 6 7 3.500M15 6l2-2.500M7 13H3M21 13h-4M7.500 17 4 20M16.500 17l3.500 3M7 10 4 8M17 10l3-2"/></svg>';
 d.id='bug';d.innerHTML='<h2 tabindex="-1" autofocus>Report a bug</h2><p>What went wrong?</p><textarea id="bugtext" aria-label="What went wrong?" placeholder="I played a card and…"></textarea><small>A snapshot of the game goes along with it.</small><p role="status"></p><div class="r"><button class="go" data-b="send">Send report</button><button data-b="no">Cancel</button></div>';
 document.body.append(tab,d);
-const PASS='9d61f879ab4a3182e2c718a94551cb545ab867c756fa9610466b6a22782988aa',PK='game-table-reporter',read=k=>{try{return localStorage.getItem(k)||''}catch{return''}};
-window.bugPass={on:()=>read(PK)===PASS,set:k=>{if(k&&k!==PASS)return false;try{k?localStorage.setItem(PK,k):localStorage.removeItem(PK)}catch{}window.bugPass.show();return true},show:()=>{tab.hidden=!(window.bugPass.on()||read('game-table-admin'))}};window.bugPass.show();
+const API='https://script.google.com/macros/s/AKfycbx4YiNkyPVp2qov4QOv62LGsEZ8YvVDrjpgYVC9RIbHgp0ffn6mzVDwlsriJvqf7hs8Vw/exec',PK='game-table-reporter-2',read=k=>{try{return localStorage.getItem(k)||''}catch{return''}};
+const call=async o=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);try{return await(await fetch(API,{method:'POST',body:JSON.stringify({rep:read(PK),key:read('game-table-admin'),...o}),signal:c.signal})).json()}finally{clearTimeout(t)}};
+window.bugPass={api:API,on:()=>!!read(PK),set:k=>{try{k?localStorage.setItem(PK,k):localStorage.removeItem(PK)}catch{}window.bugPass.show()},show:()=>{tab.hidden=!(read(PK)||read('game-table-admin'))}};window.bugPass.show();
+// someone taken off the list in the sheet loses the tab the next time the site opens
+if(read(PK)&&!read('game-table-admin'))call({what:'check'}).then(r=>{if(r.off)window.bugPass.set('')}).catch(()=>{});
 const box=d.querySelector('textarea'),note=d.querySelector('[role=status]');
 box.addEventListener('input',()=>{note.textContent=''});
 let info='';
@@ -18,15 +21,15 @@ const details=()=>{let t='',state='';try{t=document.getElementById('play')?.cont
   const b=navigator.userAgent.match(/(Android [\d.]+|iPhone OS [\d_]+|Windows|Mac OS X)/)?.[0]||'';return t+`\nPhone: ${innerWidth}x${innerHeight}, ${window.FGDApp?'app':'browser'}${b?', '+b:''}\nTime: ${new Date().toLocaleString()}`+(state?'\n\nState: '+state.slice(0,40000):'')};
 // the details are taken when the tab is tapped, before anything else can move on
 tab.addEventListener('click',()=>{info=details();note.textContent='';d.showModal()});
-// reports go to a private Google Form, which adds them to a private spreadsheet. One that can't be sent is kept and tried again later.
-const FORM='https://docs.google.com/forms/d/e/1FAIpQLSdlJBxvCihr2GL890N9XczkO0ueGn6yGhq5oJrM1KJPxFoJoQ/formResponse',KEY='game-table-bugs';
+// Reports go to the script behind a private spreadsheet. One that can't be sent is kept and tried again later.
+const KEY='game-table-bugs';
 const waiting=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch{return[]}},keep=l=>{try{localStorage.setItem(KEY,JSON.stringify(l))}catch{}};
-const send=([what,more])=>{const f=new URLSearchParams({'entry.477380809':what,'entry.282152425':more});const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);return fetch(FORM,{method:'POST',mode:'no-cors',body:f,signal:c.signal}).finally(()=>clearTimeout(t))};
-let busy=null;const flush=()=>busy??=(async()=>{await 0;try{for(let l;(l=waiting()).length;){await send(l[0]);l=waiting();l.shift();keep(l)}return true}catch{return false}finally{busy=null}})();
+const send=async([what,more,id])=>{const r=await call({what:'report',text:what,more,id});if(r.ok||r.empty)return true;if(r.off){keep([]);window.bugPass.set('');toast('Bug reporting is turned off on this phone.');return false}throw Error('try later')};
+let busy=null;const flush=()=>busy??=(async()=>{await 0;try{if(!read(PK)&&!read('game-table-admin'))return false;for(let l;(l=waiting()).length;){if(!l[0][2]){l[0][2]=crypto.randomUUID();keep(l)}if(!await send(l[0]))return false;l=waiting();l.shift();keep(l)}return true}catch{return false}finally{busy=null}})();
 const toast=t=>{document.getElementById('bugnote')?.remove();const n=document.createElement('div');n.id='bugnote';n.setAttribute('role','status');n.textContent=t;document.body.append(n);setTimeout(()=>n.remove(),2600)};
 addEventListener('online',()=>flush());flush();
 d.addEventListener('click',async e=>{const k=e.target.dataset?.b;if(k==='no'){d.close();return}if(k!=='send')return;
   const what=box.value.trim();if(!what){note.textContent='Type a few words about what happened first.';box.focus();return}
   // the box closes right away, so the game is never held up by a slow connection. The report is saved first and goes out behind the scenes
-  keep([...waiting(),[what,info]].slice(-10));box.value='';box.blur();d.close();toast(navigator.onLine===false?'Saved. It will send when you’re back online.':'Thanks! Report sent.');await busy;flush()});
+  keep([...waiting(),[what,info,crypto.randomUUID()]].slice(-10));box.value='';box.blur();d.close();toast(navigator.onLine===false?'Saved. It will send when you’re back online.':'Thanks! Sending your report.');await busy;flush()});
 }
