@@ -1,0 +1,55 @@
+// Get Hooked! coach: move ratings during a game against the computer, and "Luck or skill?" at the end.
+// All the thinking happens in get-hooked-bot.js, which runs in the background (a Web Worker).
+// It only reads the game. It never changes it.
+//
+// const coach=Coach({bot:'get-hooked-bot.js',game:()=>g,seat:()=>seatOf(),live:()=>true/false,crew,dot,esc,colors:BAR});
+//   coach.see()      call at the top of draw(), and after each card in a multi-card swap
+//   coach.line()     the rating of your last move and your chance of winning; '' when the setting is off
+//   coach.button()   the "Luck or skill?" button for the end screen
+//   coach.view()     the "Luck or skill?" pop-up
+//   coach.toggle(flick)   the "Move ratings" switch for the settings list, drawn with the page's own flick(); coach.flip() switches it, kept on this device
+// Answers arrive a moment later and update only their own spot on the page, so nothing moves under a finger.
+window.Coach=o=>{
+  const KEY='get-hooked-ratings';let w=null,dead=false,n=0,last='',asked='',report=null,move=null,chance=null,luck=null,wait={},of=null,seq=0;
+  const pc=v=>Math.round(v*100),pts=v=>{const p=pc(v);return(p>0?'+':p<0?'−':'')+Math.abs(p)+'%'};
+  const send=(m,f)=>{if(dead)return;try{if(!w){w=new Worker(o.bot);w.onmessage=e=>{const f=wait[e.data.id];delete wait[e.data.id];if(f&&!e.data.error)f(e.data)};w.onerror=()=>{dead=true;w=null;wait={}}}wait[++n]=f;w.postMessage({...m,id:n})}catch{dead=true}};
+  const put=(id,h)=>{const e=document.getElementById(id);if(e)e.innerHTML=h};
+  // every step looks different in at least one of these
+  const key=g=>[g.seq,g.turn,g.turnNo,g.winner,g.actions,g.picking,g.tossing?.left,g.pulling?.ids.length,g.deck.length,g.discard.length,...g.players.map(p=>p.hand.length)].join();
+  const word=v=>v>=.2?'very lucky':v>=.07?'lucky':v>-.07?'about even':v>-.2?'unlucky':'very unlucky';
+  // Your chance to win, and a small meter: left is unlucky, right is lucky. Only draws and dice you have seen count.
+  const text=()=>{if(chance==null)return'Working out your chance to win…';const v=luck||0,x=Math.max(-50,Math.min(50,v*125));
+    return`<span>Chance to win <b>${pc(chance)}%</b></span><span class="lm">Luck<i class="lb" role="img" aria-label="${word(v)}"><i style="${x<0?'right:50%':'left:50%'};width:${Math.abs(x)}%;background:${x<0?'#c62828':'#1b7a3d'}"></i></i><b>${pts(v)}</b></span>`};
+  // The big word after a great or a costly move: over the lake while it is still your turn, over your hand once the others are
+  // playing, so it never hides what they did. It never takes taps, and it goes away by itself
+  const stamp=(m,n=0)=>{if(o.game()?.winner!=null||n>20)return;if(document.querySelector('.over'))return setTimeout(()=>stamp(m,n+1),300); // wait for a pop-up to close; never over the end screen
+    const k={Brilliant:['Brilliant!','bri'],Mistake:['Weak move','mis'],Blunder:['Blunder','blu']}[m.grade];if(!k)return;document.querySelector('.cst')?.remove();const d=document.createElement('div');d.className='cst '+k[1];d.setAttribute('role','status');d.innerHTML=`<b>${k[0]}</b>${m.loss>=.03?`<span>It cost ${pc(m.loss)}%${m.better?`. Better: ${o.esc(m.better)}`:''}</span>`:`<span>${o.esc(m.play)}</span>`}`;const h=o.game()?.turn===o.seat()?document.querySelector('.lake'):document.getElementById('hand'),q=h?.getBoundingClientRect();if(q?.height)d.style.top=Math.round(Math.min(innerHeight-70,Math.max(70,q.top+q.height/2)))+'px';document.body.append(d);setTimeout(()=>d.remove(),m.grade==='Brilliant'?2200:3200)};
+  const body=()=>{const g=o.game(),R=report,x='<button class="x" data-a="close" id="x" aria-label="Close">✕</button>',end='<div class="row"><button class="go" data-a="close" id="close" style="flex:1">Close</button></div>';
+      if(!R)return`${x}<h2>Luck or skill?</h2><p>Still working it out…</p>${end}`;
+      if(R.missed>R.moves*.2||R.moves<4)return`${x}<h2>Luck or skill?</h2><p>${R.moves<4?'This game was too short to tell.':'This game couldn’t be followed closely enough to tell.'}</p>${end}`;
+      const seat=o.seat(),name=i=>o.esc(o.crew(g,i)),you=seat!=null?g.players[seat].side:g.winner,C=R.chart,W=320,H=130,X=i=>C.length<2?0:i/(C.length-1)*W,Y=v=>6+(1-v)*(H-12);
+      const chart=`<svg class="cc" viewBox="0 0 ${W} ${H}" role="img" aria-label="Chance of winning, turn by turn"><path d="M0 ${Y(.5)}H${W}" stroke="#12303a55" stroke-dasharray="4 4"/>${R.sides.map((s,i)=>i).sort((a,b)=>(a===you)-(b===you)).map(i=>`<path d="${C.map((c,j)=>(j?'L':'M')+X(j).toFixed(1)+' '+Y(c.p[i]).toFixed(1)).join('')}" fill="none" stroke="#12303a" stroke-width="${i===you?5.5:4}" stroke-linejoin="round"/><path d="${C.map((c,j)=>(j?'L':'M')+X(j).toFixed(1)+' '+Y(c.p[i]).toFixed(1)).join('')}" fill="none" stroke="${o.colors[i]}" stroke-width="${i===you?3.5:2}" stroke-linejoin="round"/>`).join('')}</svg><p class="cx"><span>Turn ${C[0].turn}</span><span>Turn ${C.at(-1).turn}</span></p>`;
+      const num=v=>`<span class="${pc(v)<0?'dn':pc(v)>0?'up':''}">${pts(v)}</span>`,luckT=`<div class="lt"><i></i><em>Luck</em><em>Play</em>${R.sides.map((s,i)=>i).sort((a,b)=>R.sides[b].luck-R.sides[a].luck).map(i=>`<b>${o.dot(i)}${name(i)}${i===R.winner?' <small>won</small>':''}</b>${num(R.sides[i].luck)}${num(R.sides[i].play)}`).join('')}</div>`;
+      const sh=R.luckShare,W0=R.winner,yo=W0!=null&&o.crew(g,W0)==='You',say=sh==null?'':sh>=.6?'mostly on luck':sh<=.35?'mostly on skill':'on a bit of both',verdict=sh==null?'':`<div class="vd"><p><b>${yo?'You':name(W0)} won ${say}.</b></p><div class="vb"><i style="width:${pc(sh)}%"></i></div><p class="cx"><span>Luck ${pc(sh)}%</span><span>Skill ${100-pc(sh)}%</span></p></div>`;
+      const low=C.reduce((a,c)=>c.p[W0]<a.p[W0]?c:a,C[0]),back=W0!=null&&low.p[W0]<.2?`<p>${yo?'You':name(W0)} came back from a ${Math.max(1,pc(low.p[W0]))}% chance on turn ${low.turn}.</p>`:'';
+      const star=R.sides.flatMap(s=>s.best).sort((a,b)=>(b.grade==='Brilliant')-(a.grade==='Brilliant')||b.lead-a.lead)[0],top=star?`<h3>Play of the game</h3><ul><li><span><b>Turn ${star.turn}, ${o.esc(g.players[star.who].name)}:</b> ${o.esc(star.play)}.${star.grade==='Brilliant'?' Brilliant!':''}</span></li></ul>`:'';
+      const mine=R.sides[you],who=t=>g.players[t]?.name,solo=g.players.filter(p=>p.human).length<2;
+      const bad=R.sides.flatMap(s=>s.worst).filter(m=>seat==null||m.who===seat).sort((a,b)=>b.loss-a.loss).slice(0,3).map(m=>`<li><span><b>Turn ${m.turn}${solo||seat!=null?'':', '+o.esc(who(m.who))}:</b> ${o.esc(m.play)}. It cost ${pc(m.loss)}%.${m.better?` Better: ${o.esc(m.better)}.`:''}</span></li>`).join('');
+      const brk=mine.moments.slice(0,4).map(m=>`<li><span><b>Turn ${m.turn}:</b> ${o.esc(who(m.who))} ${m.drew?'drew '+o.esc(m.what):'played '+o.esc(m.what)}.</span><strong class="${m.change<0?'dn':'up'}">${pts(m.change)}</strong></li>`).join('');
+      return`${x}<h2>Luck or skill?</h2>${verdict}<h3>Everyone’s run</h3>${luckT}<h3>Chance of winning</h3>${chart}${back}${top}${R.sides.some(s=>s.worst.length)||g.players.some(p=>p.human)?`<h3>Moves that cost the most</h3><ul>${bad||'<li><span>No costly moves this game.</span></li>'}</ul>`:''}${brk?`<h3>Biggest luck swings for ${o.crew(g,you)==='You'?'you':name(you)}</h3><ul>${brk}</ul>`:''}<p class="cn">Percentages are changes in the chance of winning. Luck is the deal, the draws and the random cards, compared with average. Play is everything else: your choices and theirs.${R.from>1?` This covers turn ${R.from} on.`:''} All of it is an estimate.</p>${end}`};
+  const self={
+    get on(){try{return localStorage.getItem(KEY)==='on'}catch{return false}},
+    flip(){try{localStorage.setItem(KEY,self.on?'off':'on')}catch{}},
+    see(){const g=o.game();if(!g){last='';return}const k=key(g);if(k===last)return;last=k;if((g.seq||0)<seq)move=null;seq=g.seq||0;
+      if(g.turnNo===1&&g.winner==null&&of!==g.first+'/'+g.players.length+'/1'){report=move=chance=luck=null}
+      of=g.first+'/'+g.players.length+'/'+g.turnNo;if(g.winner==null)report=null;const by=o.seat();
+      send({cmd:'watch',state:g},r=>{if(!o.live()||by==null)return;if(r.luck)luck=r.luck[g.players[by].side];if(r.move&&r.move.who===by){move=r.move;if(chance!=null)chance=Math.max(0,chance-move.loss);if(self.on)stamp(move)}put('cline',text())});
+      if(g.winner!=null){send({cmd:'luck'},r=>{report=r;put('cview',body())});return}
+      // people's turns are rated, so the end screen can show which moves cost the most
+      if(g.players[g.turn].human&&!g.picking&&!g.tossing&&!g.pulling){const t=g.turn;send({cmd:'rate',state:g},r=>{if(r.players&&t===by&&o.live()){chance=r.players[t];put('cline',text())}})}},
+    line(){return self.on&&o.live()?`<div id="cline" class="cl">${text()}</div>`:''},
+    view(){return`<div class="recap coach" id="cview">${body()}</div>`},
+    button(){return dead?'':'<button data-a="went" id="went" style="flex:1 0 100%">Luck or skill?</button>'},
+    toggle(flick){return o.game()&&o.live()&&!dead?flick('ratings',self.on,'Move ratings','Your chance to win, your luck, and big moves called out'):''}
+  };
+  const st=document.createElement('style');st.textContent='.cl{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:20px;font-size:14px;line-height:1.3;margin-bottom:4px}.cl .lm{display:flex;align-items:center;gap:6px}.lb{position:relative;display:inline-block;width:64px;height:12px;border-radius:6px;background:#12303a26;overflow:hidden}.lb i{position:absolute;top:0;bottom:0}.cl b{font-variant-numeric:tabular-nums}.cst{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);z-index:7;pointer-events:none;max-width:min(88vw,420px);text-align:center;padding:12px 22px;border-radius:16px;color:#fff;box-shadow:0 0 0 4px #fff,0 12px 34px #0009;animation:cst .35s cubic-bezier(.2,1.6,.4,1)}.cst b{display:block;font:400 32px/1.05 var(--fat)}.cst span{font-size:15px;line-height:1.3;font-weight:700}.cst.bri{background:#0b6b63}.cst.mis{background:#8a4b00}.cst.blu{background:#a3260f}@keyframes cst{from{opacity:0;transform:translate(-50%,-50%) scale(.5)}}@media(prefers-reduced-motion:reduce){.cst{animation:none}}.calm .cst{animation:none}.cc{display:block;width:100%;height:auto;background:#fff;border-radius:10px}.coach .cx{display:flex;justify-content:space-between;font-size:14px}.vd{background:#fff;border-radius:12px;padding:10px 12px}.vd p b{font-size:18px}.vb{height:16px;border-radius:8px;background:#1b7a3d;overflow:hidden;margin:8px 0 4px}.vb i{display:block;height:100%;background:#e0a100}.lt{display:grid;grid-template-columns:minmax(0,1fr) 62px 62px;gap:8px 4px;align-items:center}.lt em{font-style:normal;font-size:14px;text-align:right}.lt b{display:flex;align-items:center;gap:4px;min-width:0;overflow-wrap:anywhere}.lt small{font-weight:400;white-space:nowrap}body:has(.over) .cst{display:none}.lt span{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}.coach li{padding-left:0!important}.coach li strong{margin-left:auto;flex:none;font-variant-numeric:tabular-nums}.coach .up{color:#14602f}.coach .dn{color:#a3260f}.coach .cn{font-size:14px;margin:14px 0}';document.head.append(st);return self};
