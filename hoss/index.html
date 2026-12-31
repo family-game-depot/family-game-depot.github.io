@@ -64,6 +64,10 @@ button.c{transition:transform .12s}button.c.sel{transform:translateY(-6px);box-s
 .pair{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}.pair span{line-height:1.35}
 @media(min-width:760px) and (min-height:501px){.tm b,.tm small{font-size:16px}.tm strong{font-size:28px}.st b{font-size:18px}.st span{font-size:15px}.felt{grid-template-columns:minmax(120px,1fr) auto minmax(120px,1fr)}}
 @media(max-height:500px) and (orientation:landscape){.felt{--w:calc(44px*var(--u))}.tk{height:calc(var(--w)*2.4)}}
+.me .tip{margin:0 auto 2px;padding:7px 10px;max-width:640px;background:#e3f3e6;border-left:5px solid #1f8a4c;border-radius:8px;color:#17202e;font-size:14px;line-height:1.3;text-align:left}.hand .c.tipd:not(.sel),.bids button.tipd:not([aria-pressed=true]),.row button.tipd{box-shadow:0 0 0 4px #1f8a4c}
+.tsw{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:#efe6dc;color:var(--ink);padding:8px 12px}.tsw b,.tsw small{display:block}.tsw small{font-weight:600;font-size:13px}.tsw i{flex:none;width:46px;height:26px;border-radius:13px;background:#8b8480;position:relative}.tsw i::after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff}.tsw[aria-checked=true] i{background:#1f8a4c}.tsw[aria-checked=true] i::after{left:23px}
+@media(max-width:759px){#game:has(.tip):has(.bids) .mid .log{display:none}}@media(max-width:320px){.me .tip{font-size:13px;line-height:1.22;padding:5px 8px}}
+@media(max-width:320px){.tm strong i{display:none}}
 
 /* pop-ups */
 .over{position:fixed;inset:0;background:#10141cd4;display:grid;place-items:center;padding:16px;z-index:5;overflow-y:auto}.cover{background:var(--deep);text-align:center}.cover>div{display:grid;gap:14px;justify-items:center;--w:80px}.cover h2{font-size:30px}
@@ -142,7 +146,7 @@ function imagine(s,p,t,hoss,times,R){const mine=s.hands[p],rest=makeDeck().filte
     out.push(playOut(H,[],p,t,sit,team(p),[0,0],R)[team(p)])}return out}
 // points gained on the other team, on average, for a bid that takes this many hands
 const gain=(o,n)=>o.reduce((a,k)=>a+(big(n)?(k===8?n:-n-(8-k)):k>=n?2*k-8:-n-(8-k)),0)/o.length;
-function plan(s,p,R,times=60){let b=null;const add=(n,t,o,v)=>{if(!b||v>b.v)b={n,t,v}};const h=s.high?.n||0,left=(s.dealer-p+4)%4,foes=[1,3].filter(d=>d<=left).length;
+function plan(s,p,R,times=60){let b=null;const add=(n,t,o,v)=>{if(!b||v>b.v)b={n,t,v,o}};const h=s.high?.n||0,left=(s.dealer-p+4)%4,foes=[1,3].filter(d=>d<=left).length;
   // the chance that this bid isn't beaten by whoever still has to bid
   const holds=n=>big(n)?1:[.45,.62,.8,.93,.98][n-4]**(foes/2);const floor=s.high&&team(s.high.by)===team(p)?2:-2.6;
   for(const t of SUITS){const o=imagine(s,p,t,false,times,R);for(let n=Math.max(4,h+1);n<=8;n++){const q=holds(n);add(n,t,o,q*gain(o,n)+(1-q)*floor)}
@@ -157,17 +161,55 @@ function guess(s,p,R){const known=s.hands[p],used=new Set([...s.seen,...known.ma
   // cards you passed to your partner, or that your partner gave you and kept, are out of play once partner sits
   const rest=shuffle(makeDeck().filter(c=>!used.has(c.id)&&!(s.sit!=null&&mateOf(p)===s.sit&&s.given.includes(c.id))),R),need=[0,1,2,3].map(q=>q===p?0:q===s.sit?rest.length:s.hands[q].length);
   const O=[0,1,2,3].filter(q=>q!==p&&q!==s.sit).sort((a,b)=>s.voids[b].length-s.voids[a].length);for(const q of O)for(let pass=0;pass<2;pass++)for(let i=rest.length-1;i>=0&&H[q].length<need[q];i--)if(pass||!s.voids[q].includes(suitOf(rest[i],s.trump)))H[q].push(rest.splice(i,1)[0]);return H}
-function think(s,R,times=40){const p=s.turn,L=[],k0=new Set();for(const c of s.hands[p])if(legal(s,c)&&!k0.has(c.s+c.r)){k0.add(c.s+c.r);L.push(c)}if(L.length===1)return L[0];
-  const b=team(s.high.by),n=s.high.n,me=team(p),V=L.map(()=>0);
+function think(s,R,times=40){return rate(s,R,times).c}
+// every card you could play, with how it tends to turn out: v is points, k is hands for your team by the end
+function rate(s,R,times){const p=s.turn,L=[],k0=new Set();for(const c of s.hands[p])if(legal(s,c)&&!k0.has(c.s+c.r)){k0.add(c.s+c.r);L.push(c)}if(L.length===1)return{c:L[0],all:[{c:L[0],v:0,k:0}]};
+  const b=team(s.high.by),n=s.high.n,me=team(p),V=L.map(()=>0),K=L.map(()=>0);
   for(let i=0;i<times;i++){const H=guess(s,p,R);L.forEach((c,j)=>{const G=H.map(h=>h.slice());G[p].splice(G[p].findIndex(x=>x.id===c.id),1);let tr=[...s.trick,{p,c}],turn=after(p,s.sit),k=[...s.taken];if(tr.length===seats(s)){const w=best(tr,s.trump);k[team(w.p)]++;tr=[];turn=w.p}
-      k=playOut(G,tr,turn,s.trump,s.sit,b,k,R);const v=gain([k[b]],n);V[j]+=b===me?v:-v})}
-  let x=0;L.forEach((c,j)=>{const d=V[j]-V[x];if(d>1e-9||Math.abs(d)<=1e-9&&rank(c,s.trump)<rank(L[x],s.trump))x=j});return L[x]}
+      k=playOut(G,tr,turn,s.trump,s.sit,b,k,R);const v=gain([k[b]],n);V[j]+=b===me?v:-v;K[j]+=k[me]})}
+  let x=0;L.forEach((c,j)=>{const d=V[j]-V[x];if(d>1e-9||Math.abs(d)<=1e-9&&rank(c,s.trump)<rank(L[x],s.trump))x=j});return{c:L[x],all:L.map((c,j)=>({c,v:V[j]/times,k:K[j]/times}))}}
 function aiStep(s,R=Math.random){const p=s.turn,h=s.hands[p];
   if(s.phase==='bid'){const b=plan(s,p,R);if(b.n&&(mustBid(s)||b.v>b.floor)&&canBid(s,b.n))return bid(s,b.n);return mustBid(s)?bid(s,4):pass(s)}
   if(s.phase==='trump'){let t='s',v=-1e9;for(const x of SUITS){const o=imagine(s,p,x,big(s.high.n),80,R),g=gain(o,s.high.n);if(g>v){v=g;t=x}}return call(s,t)}
   if(s.phase==='pass')return give(s,worst(h,s.trump).map(c=>c.id));
   if(s.phase==='back')return give(s,finest(h,s.trump).map(c=>c.id));
   return play(s,think(s,R).id)}
+
+// ---------- tips: what the best move looks like from one player's own cards, and why ----------
+const NUMS=['no','one','two','three','four','five','six','seven','eight'],pctOf=(o,n)=>o.filter(k=>k>=(big(n)?8:n)).length/o.length,avgOf=o=>o.reduce((a,b)=>a+b,0)/o.length;
+const odds=p=>p>.95?'almost every time':p<.05?'almost never':(n=>`about ${n} time${n===1?'':'s'} in 10`)(Math.round(p*10)||1),handsN=k=>(k=k.toFixed(1).replace('.0',''))+(k==='1'?' hand':' hands');
+const listOf=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
+// what makes a hand strong with this trump
+function strong(h,t){const o=[],T=h.filter(c=>suitOf(c,t)===t),rb=T.filter(c=>isRight(c,t)).length,lb=T.filter(c=>isLeft(c,t)).length,A=h.filter(c=>c.r==='A'&&suitOf(c,t)!==t).length;
+  if(t!=='n')o.push(`${NUMS[T.length]} trump`);if(rb)o.push(rb>1?'both Right Bars':'a Right Bar');if(lb)o.push(lb>1?'both Left Bars':'a Left Bar');if(A)o.push(A>1?NUMS[A]+' Aces'+(t==='n'?'':' in other suits'):'an Ace'+(t==='n'?'':' in another suit'));return listOf(o)}
+function tip(s,R=Math.random,times=200){const p=s.turn,h=s.hands[p],t=s.trump,mate=N(s,mateOf(p));
+  if(s.phase==='bid'){const b=plan(s,p,R,times),must=mustBid(s),go=b.n&&(must||b.v>b.floor)&&canBid(s,b.n),hi=s.high,with_=b.t==='n'?'no trump':SNAME[b.t]+' as trump';
+    if(go){const n=b.n,q=pctOf(b.o,n);return{bid:n,head:`Bid ${bidName(n)}${b.t==='n'?'':`, with ${with_}`}.`,why:`You’d have ${strong(h,b.t)}. ${big(n)?`You’d win all 8 ${odds(q)}.`:`You and ${mate} would make it ${odds(q)}${n<8&&q>.62?`, but ${n+1} only ${odds(pctOf(b.o,n+1))}`:''}.`}${must&&b.v<0?' It’s a weak hand, but you have to bid something.':''}`}}
+    if(must)return{bid:4,head:'Bid 4.',why:'You have to bid, and 4 is the least you can lose.'};
+    if(!b.n||!canBid(s,b.n))return{pass:true,head:'Pass.',why:'Nothing you could bid is high enough to be worth it.'};
+    const q=pctOf(b.o,b.n);return{pass:true,head:'Pass.',why:hi&&team(hi.by)===team(p)?`${mate} is your partner and already has the bid. Going to ${bidName(b.n)} would work ${odds(q)}.`:`Your best bid would be ${bidName(b.n)} with ${with_}, and that works ${odds(q)}. If you miss, you lose ${b.n}.`}}
+  if(s.phase==='trump'){const n=s.high.n,L=SUITS.map(x=>{const o=imagine(s,p,x,big(n),times,R);return{x,o,g:gain(o,n)}}).sort((a,b)=>b.g-a.g),[a,b]=L;return{suit:a.x,head:`Call ${SNAME[a.x]}.`,why:`You’d have ${strong(h,a.x)}. You’d make ${bidName(n)} ${odds(pctOf(a.o,n))}. Next best is ${SNAME[b.x]}, ${odds(pctOf(b.o,n))}.`}}
+  if(s.phase==='pass'){const w=worst(h,t);return{cards:w.map(c=>c.id),head:`Pass the ${listOf(w.map(cname))}.`,why:`They’re the least help when you have to win all 8. ${mate} will give you two better ones.`}}
+  if(s.phase==='back'){const w=finest(h,t);return{cards:w.map(c=>c.id),head:`Give the ${listOf(w.map(cname))}.`,why:`${mate} has to win all 8, so send the cards that are hardest to beat${t==='n'?'. With no trump, that’s Aces first':': Bars first, then Aces and high trump'}.`}}
+  const d=rate(s,R,times);let c=d.c;
+  // when following, choices that come out about even go to the lower card, which is the better habit
+  if(s.trick.length){const b=best(s.trick,t),l=suitOf(s.trick[0].c,t),beat=x=>(suitOf(x,t)===t||suitOf(x,t)===l)&&rank(x,t)>rank(b.c,t),top=d.all.find(x=>x.c.id===c.id).v,last=s.trick.length===seats(s)-1;if(!beat(c)||last)for(const x of d.all)if(beat(x.c)===beat(c)&&top-x.v<.35&&rank(x.c,t)<rank(c,t))c=x.c}
+  const head=`Play the ${cname(c)}.`;return{cards:[c.id],head,why:reason(s,p,c,d.all)}}
+// cards still out that would beat this one if it were led
+const beaters=(s,p,c,trumpToo)=>{const t=s.trump,f=suitOf(c,t),gone=new Set([...s.seen,...s.hands[p].map(x=>x.id),...(s.sit!=null&&mateOf(p)===s.sit?s.given:[])]);return makeDeck().filter(x=>!gone.has(x.id)&&(suitOf(x,t)===f&&rank(x,t)>rank(c,t)||trumpToo&&f!==t&&suitOf(x,t)===t)).length};
+function reason(s,p,c,all){const t=s.trump,f=suitOf(c,t),h=s.hands[p],mate=N(s,mateOf(p)),bidder=team(s.high.by)===team(p),alone=s.sit!=null,o=[];
+  if(all.length===1)return h.length===1?'It’s your last card.':s.trick.length&&h.some(x=>!legal(s,x))?`You have to follow ${SNAME[suitOf(s.trick[0].c,t)]}, and it’s your only choice.`:'All your choices are the same card.';
+  if(!s.trick.length){const over=beaters(s,p,c,false),cut=beaters(s,p,c,true),b=barName(c,t);
+    if(f===t)o.push(over?bidder?'Leading trump makes the other team use up theirs.':'It gets trump out of the way.':`Nothing left can beat it${b?`: it’s a ${b} Bar`:''}.${bidder&&h.length>2?' It also pulls trump out of the other team.':''}`);
+    else if(!cut)o.push('Nothing left can beat it.');else if(!over)o.push(`No other ${SNAME[f].slice(0,-1)} left is higher. Only a trump could beat it.`);
+    else o.push(alone?'It has the best chance of getting through.':`It’s not likely to win, so you’re giving ${mate} a chance and saving your better cards.`)}
+  else{const b=best(s.trick,t),l=suitOf(s.trick[0].c,t),beat=x=>(suitOf(x,t)===t||suitOf(x,t)===l)&&rank(x,t)>rank(b.c,t),wins=beat(c),can=all.some(x=>beat(x.c)),lastUp=s.trick.length===seats(s)-1,ours=!alone&&team(b.p)===team(p),who=N(s,b.p),lead=who==='You'?'You’re':who+' is';
+    if(wins){if(f===t&&l!==t)o.push(`You’re out of ${SNAME[l]}, so a trump can win this.`);else if(ours)o.push(`${lead} winning, but that card can still be beaten.`);o.push(lastUp?'You’re last, so this wins the hand for sure.':beaters(s,p,c,l!==t&&f!==t)?'It takes the lead and makes them work to beat it.':'Nothing left can beat it.')}
+    else if(ours)o.push(`Your partner ${lastUp?'has this one':'is winning'}, so save your better cards.`);
+    else if(can)o.push('You could win this one, but your high cards look worth more later.');else o.push(`You can’t beat the ${cname(b.c)}, so throw your least useful card.`)}
+  const a=all.find(x=>x.c.id===c.id),n=[...all].filter(x=>x!==a).sort((x,y)=>y.v-x.v)[0];
+  if(a.k-n.k>=.12)o.push(`About ${handsN(a.k)} for your team this way, or ${handsN(n.k)} with the next best card.`);else o.push(`The ${cname(n.c)} is about as good.`);return o.join(' ')}
+function barName(c,t){return isRight(c,t)?'Right':isLeft(c,t)?'Left':''}
 
 </script>
 <script>
@@ -179,10 +221,15 @@ let g=null,timer=0,saved=null,NET=null,hold=0,shown=null;
 let ui={viewer:null,sel:null,msg:'',modal:'',page:'',look:false,end:0,my:false};
 const net=()=>!!NET?.on,people=()=>net()?[NET.seat]:g.players.map((p,i)=>p.human?i:-1).filter(i=>i>=0),multi=()=>!net()&&people().length>1;
 const SHOE='<path d="M100 24C52 24 28 62 34 104c3 22 12 40 22 58l-8 6 8 14 30-15-4-14C70 134 62 116 62 96c0-26 14-42 38-42s38 16 38 42c0 20-8 38-20 57l-4 14 30 15 8-14-8-6c10-18 19-36 22-58 6-42-18-80-66-80Z" fill="#e0a526" stroke="#8a5a10" stroke-width="5" stroke-linejoin="round"/><g fill="#6b4208"><circle cx="100" cy="39" r="4"/><circle cx="70" cy="48" r="4"/><circle cx="130" cy="48" r="4"/><circle cx="50" cy="76" r="4"/><circle cx="150" cy="76" r="4"/><circle cx="49" cy="106" r="4"/><circle cx="151" cy="106" r="4"/><circle cx="59" cy="134" r="4"/><circle cx="141" cy="134" r="4"/></g>';
-const CONF={name:'Haas',key:'hoss-v1',letter:'H',min:4,max:4,round:'Round',tag:'Two against two. Bid on how many hands you’ll win, or call Haas and take them all.',opt:{pair:0},partners:true,
+const CONF={name:'Haas',key:'hoss-v1',letter:'H',min:4,max:4,round:'Round',tag:'Two against two. Bid on how many hands you’ll win, or call Haas and take them all.',opt:{pair:0},partners:true,menuExtra:()=>tips.may()?`<div style="margin-bottom:14px">${tips.sw()}</div>`:'',
   // time to look at the last hand before the next card comes down
   pause:()=>g.last&&!g.trick.length?1900:g.phase==='bid'?900:g.phase==='play'?750:1300,quiet:()=>g.phase==='play'&&g.taken[0]+g.taken[1]+g.trick.length>0,
   seat:r=>[[0,2,1,3],[0,1,2,3],[0,1,3,2]][lobby.pair%3].map(i=>r[i])};
+// tips on what to bid and play, worked out from your own cards only. Just on a device with the bug list code for now
+const tips={at:'',t:null,may(){try{return!!localStorage.getItem('game-table-admin')}catch{return false}},on(){try{return tips.may()&&localStorage.getItem('hoss-tips')==='on'}catch{return false}},flip(){try{localStorage.setItem('hoss-tips',tips.on()?'off':'on')}catch{}tips.at=''},
+  sw:()=>`<button class="tsw" data-a="tips" id="tips" role="switch" aria-checked="${tips.on()}"><span><b>Tips</b><small>Suggests bids and cards, and says why</small></span><i></i></button>`,
+  // the same tip stays up until you've made your move
+  get(me){if(!tips.on()||g.winner!=null||g.turn!==me)return null;const k=[g.round,g.evn,g.phase,me,g.hands[me].map(c=>c.id).join()].join('|');if(tips.at!==k){tips.at=k;try{tips.t=tip(g)}catch{tips.t=null}}return tips.t}};
 const LOG=[["1.1", "Dec 31, 2026", ["The game is now called Haas"]], ["1.0", "Dec 31, 2026", ["First version"]]];
 const HOW=[['Goal','Be the first team to 64 points. The player across from you is your partner.'],['Cards','32 cards: Aces, Kings, Queens and Jacks, two of each. Everyone gets 8.'],['Bidding','Going once around from the dealer’s left, bid how many of the 8 hands you and your partner will win, or pass. The lowest bid is 4, and each bid has to beat the last. If everyone else passes, the dealer has to bid.'],['Trump','The highest bidder names trump and leads the first card.'],['The bars','The best cards are the Jacks of trump, the Right Bars. Next are the other two Jacks of the same color, the Left Bars, which count as trump. Then trump Ace, King and Queen.'],['Other suits','Ace, King, Queen, Jack.'],['Playing','Follow the suit that was led if you can. The highest trump wins, or the highest card of the suit led. If two cards are the same, the first one played wins. The winner leads next.'],['Haas','Worth 16. Name trump, pass your partner 2 cards and get 2 back. Your partner sits out, and you have to win all 8 hands alone.'],['Ace Haas','Worth 12. The same as Haas, but with no trump. Aces are high. Haas beats it.'],['Double Haas','Worth 32. Only the dealer can bid it, and only over someone’s Haas.'],['Scoring','Make your bid and you score a point for every hand you win. A Haas scores what it’s worth. Miss and you’re bucked: you lose the amount you bid. The other team always scores a point for each hand it takes.'],['Winning','You can only win on a round your team bid and made. A team past 64 has to win one more bid to finish.']];
 const DOT={s:'♠\uFE0E',h:'♥\uFE0E',c:'♣\uFE0E',d:'♦\uFE0E'},BACK=`<span class="c back"><svg viewBox="20 14 160 178" aria-hidden="true">${SHOE}</svg></span>`,su=t=>t==='n'?'<span class="su n">None</span>':`<span class="su ${t}">${DOT[t]}</span>`;
@@ -190,7 +237,7 @@ const bar=c=>g?.trump&&g.trump!=='n'?isRight(c,g.trump)?'Right':isLeft(c,g.trump
 const inner=c=>(bar(c)?`<em>${bar(c)}</em>`:'')+`<span>${c.r}</span><small>${DOT[c.s]}</small>`,face=(c,a='',k='')=>`<span class="c ${c.s} ${k}" ${a} role="img" aria-label="${label(c)}">${inner(c)}</span>`;
 const HERO=`<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="260" fill="#6b3a20"/><g stroke="#7d4829" stroke-width="3">${[30,95,160,225].map(y=>`<path d="M0 ${y}H400"/>`).join('')}</g><g transform="translate(86 6) scale(1.14)"><path d="M100 24C52 24 28 62 34 104c3 22 12 40 22 58l-8 6 8 14 30-15-4-14C70 134 62 116 62 96c0-26 14-42 38-42s38 16 38 42c0 20-8 38-20 57l-4 14 30 15 8-14-8-6c10-18 19-36 22-58 6-42-18-80-66-80Z" fill="#e0a526" stroke="#8a5a10" stroke-width="5" stroke-linejoin="round"/><g fill="#6b4208"><circle cx="100" cy="39" r="4"/><circle cx="70" cy="48" r="4"/><circle cx="130" cy="48" r="4"/><circle cx="50" cy="76" r="4"/><circle cx="150" cy="76" r="4"/><circle cx="49" cy="106" r="4"/><circle cx="151" cy="106" r="4"/><circle cx="59" cy="134" r="4"/><circle cx="141" cy="134" r="4"/></g></g>${[['#17202e','♣',-24,118,'A'],['#cf2027','♦',-8,168,'J'],['#cf2027','♥',8,222,'J'],['#17202e','♠',24,274,'A']].map(([c,p,a,x,r])=>`<g transform="translate(${x} ${178+Math.abs(a)*.5}) rotate(${a})" fill="${c}"><rect x="-31" y="-40" width="62" height="84" rx="9" fill="#0005" transform="translate(2 4)"/><rect x="-31" y="-40" width="62" height="84" rx="9" fill="#fff"/><text y="2" text-anchor="middle" font-family="Rye,Rockwell,Georgia,serif" font-size="34">${r}</text><text y="33" text-anchor="middle" font-family="Segoe UI Symbol,Noto Sans Symbols 2,sans-serif" font-size="28">${p}\uFE0E</text></g>`).join('')}</svg>`;
 const duo=(p,P=g.players)=>[p,p+2].map(i=>esc(P[i].name)).join(' & '),nm=p=>esc(g.players[p].name);
-const optsView=()=>{const r=CONF.seat(roster());return`<div class="pair"><span><b>${duo(0,r)}</b><br>against <b>${duo(1,r)}</b></span><button data-a="pair" id="pair">Switch partners</button></div>`};
+const optsView=()=>{const r=CONF.seat(roster());return`${tips.may()?tips.sw():''}<div class="pair"><span><b>${duo(0,r)}</b><br>against <b>${duo(1,r)}</b></span><button data-a="pair" id="pair">Switch partners</button></div>`};
 const note=()=>'Four players in two teams. Partners sit across from each other.',gameOpts=()=>({});
 const opCols=()=>1,opView=()=>'';
 const POS=(p,v)=>(p-v+4)%4,sideOf=v=>team(v),W=(n,w='hand')=>n+' '+w+(n===1?'':'s');
@@ -205,17 +252,17 @@ function table(me,mine){const v=me??0,t=g.trump,h=g.high,T=g.trick.length?g.tric
   const mate=nm(mateOf(me)),ph=g.phase,two=ph==='pass'||ph==='back',S=two?(ui.sel||[]):ui.sel,sel=c=>two?S.includes(c.id):S===c.id,led=g.trick[0]&&suitOf(g.trick[0].c,t),has=led&&H.some(c=>suitOf(c,t)===led),must=mustBid(g);
   const fresh=c=>ph==='back'&&mine&&g.given.includes(c.id)||g.sit!=null&&me===h.by&&g.got.includes(c.id)&&!g.seen.length;
   const say=ui.msg||(g.winner!=null?'':me===g.sit?`You’re sitting out. ${nm(h.by)} ${wins(g.players[h.by].name,'has','have')} to win all 8.`:!mine?'Waiting for '+nm(g.turn)+'…':bidding?(must?'Everyone passed, so you have to bid.':h?.n===HOSS?`${nm(h.by)} bid Haas. Only you can go higher.`:h?`${nm(h.by)} bid ${bidName(h.n)}. Bid higher or pass.`:`How many hands can you and ${mate} win?`):ph==='trump'?'You won the bid! Pick trump.':ph==='pass'?`Pick 2 cards to pass to ${mate}.`:ph==='back'?`${mate} passed you the 2 gold cards. Give any 2 back.`:led?(has?`Follow with ${SNAME[led]}.`:`You’re out of ${SNAME[led]}. Play anything.`):g.sit!=null&&!g.seen.length?`${mate} gave you the 2 gold cards. You lead.`:'You lead. Play any card.');
-  const can=c=>mine&&(two||ph==='play'&&legal(g,c)),cols=H.length>5?(innerWidth>=760&&innerHeight>500?H.length:Math.ceil(H.length/2)):Math.max(H.length,1);
-  x+=`<section class="me ${mine?'on':''}" id="st${me}"><p class="say ${ui.msg?'err':''}" aria-live="polite">${say}</p>${me===g.sit?'':`<div class="hand" style="--n:${cols}">${H.map(c=>`<button class="c ${c.s} ${sel(c)?'sel':''} ${fresh(c)?'new':''} ${mine&&ph==='play'&&!can(c)?'dim':''}" data-a="card" data-id="${c.id}" id="k${c.id}" aria-label="${label(c)}" aria-pressed="${sel(c)}" ${mine&&(two||ph==='play')?'':'disabled'}>${inner(c)}</button>`).join('')}</div>`}`;
+  const tp=mine?tips.get(me):null,tc=c=>tp?.cards?.includes(c.id)?'tipd':'';const can=c=>mine&&(two||ph==='play'&&legal(g,c)),cols=H.length>5?(innerWidth>=760&&innerHeight>500?H.length:Math.ceil(H.length/2)):Math.max(H.length,1);
+  x+=`<section class="me ${mine?'on':''}" id="st${me}"><p class="say ${ui.msg?'err':''}" aria-live="polite">${say}</p>${tp?`<p class="tip" id="tip"><b>Tip: ${esc(tp.head)}</b> ${esc(tp.why)}</p>`:''}${me===g.sit?'':`<div class="hand" style="--n:${cols}">${H.map(c=>`<button class="c ${c.s} ${sel(c)?'sel':''} ${fresh(c)?'new':''} ${tc(c)} ${mine&&ph==='play'&&!can(c)?'dim':''}" data-a="card" data-id="${c.id}" id="k${c.id}" aria-label="${label(c)}" aria-pressed="${sel(c)}" ${mine&&(two||ph==='play')?'':'disabled'}>${inner(c)}</button>`).join('')}</div>`}`;
   if(!mine)return x+'</section>';
-  if(bidding){const B=(n,t)=>`<button data-a="pick" data-i="${n}" id="b${n}" aria-pressed="${S===n}" ${canBid(g,n)?'':'disabled'}>${t}</button>`,dbl=canBid(g,DBL),hi=h?.n||0;
+  if(bidding){const B=(n,t)=>`<button data-a="pick" data-i="${n}" id="b${n}" class="${tp?.bid===n?'tipd':''}" aria-pressed="${S===n}" ${canBid(g,n)?'':'disabled'}>${t}</button>`,dbl=canBid(g,DBL),hi=h?.n||0;
     x+=dbl?'':`${hi<8?`<div class="bids">${[4,5,6,7,8].map(n=>B(n,`<b>${n}</b>`)).join('')}</div>`:''}<div class="bids b2">${B(ACE,'<b>Ace Haas</b><small>No trump, 12 points</small>')}${B(HOSS,'<b>Haas</b><small>All 8 alone, 16 points</small>')}</div>`;
-    x+=dbl?`<div class="row"><button class="go" data-a="bid" data-i="32" id="dbl">Double Haas, 32 points</button><button class="sm" data-a="pass" id="pass">Pass</button></div>`:`<div class="row"><button class="go" data-a="bid" id="bid" ${S?'':'disabled'}>${S?'Bid '+bidName(S):'Pick a bid'}</button>${must?'':'<button class="sm" data-a="pass" id="pass">Pass</button>'}</div>`}
-  else if(ph==='trump')x+=`<div class="bids b4">${SUITS.map(s=>`<button data-a="suit" data-id="${s}" id="s${s}" aria-pressed="${S===s}" aria-label="${SNAME[s]}"><span class="su ${s}">${DOT[s]}</span></button>`).join('')}</div><div class="row"><button class="go" data-a="call" id="call" ${S?'':'disabled'}>${S?SNAME[S][0].toUpperCase()+SNAME[S].slice(1)+' is trump':'Pick a suit'}</button></div>`;
+    x+=dbl?`<div class="row"><button class="go ${tp?.bid===DBL?'tipd':''}" data-a="bid" data-i="32" id="dbl">Double Haas, 32 points</button><button class="sm ${tp?.pass?'tipd':''}" data-a="pass" id="pass">Pass</button></div>`:`<div class="row"><button class="go" data-a="bid" id="bid" ${S?'':'disabled'}>${S?'Bid '+bidName(S):'Pick a bid'}</button>${must?'':`<button class="sm ${tp?.pass?'tipd':''}" data-a="pass" id="pass">Pass</button>`}</div>`}
+  else if(ph==='trump')x+=`<div class="bids b4">${SUITS.map(s=>`<button data-a="suit" data-id="${s}" id="s${s}" class="${tp?.suit===s?'tipd':''}" aria-pressed="${S===s}" aria-label="${SNAME[s]}"><span class="su ${s}">${DOT[s]}</span></button>`).join('')}</div><div class="row"><button class="go" data-a="call" id="call" ${S?'':'disabled'}>${S?SNAME[S][0].toUpperCase()+SNAME[S].slice(1)+' is trump':'Pick a suit'}</button></div>`;
   else if(two)x+=`<div class="row"><button class="go" data-a="give" id="give" ${S.length===2?'':'disabled'}>${S.length===2?(ph==='pass'?'Pass these 2 cards':'Give these 2 back'):'Pick '+W(2-S.length,'more card').replace('2 more cards','2 cards')}</button></div>`;
   else{const c=H.find(c=>c.id===S);x+=`<div class="row"><button class="go" data-a="lay" id="lay" ${c?'':'disabled'}>${c?'Play the '+cname(c):'Pick a card'}</button></div>`}
   return x+'</section>'}
-const ACT={pair(){lobby.pair=(lobby.pair+1)%3},pick(n){ui.sel=ui.sel===n?null:n},bid(n){const b=n||ui.sel;clean();bid(g,b)},pass(){clean();pass(g)},suit(_,s){ui.sel=s},call(){const s=ui.sel;clean();call(g,s)},give(){const s=ui.sel;clean();give(g,s)},
+const ACT={tips(){tips.flip()},pair(){lobby.pair=(lobby.pair+1)%3},pick(n){ui.sel=ui.sel===n?null:n},bid(n){const b=n||ui.sel;clean();bid(g,b)},pass(){clean();pass(g)},suit(_,s){ui.sel=s},call(){const s=ui.sel;clean();call(g,s)},give(){const s=ui.sel;clean();give(g,s)},
   card(_,id){ui.msg='';if(g.phase!=='play'){const s=ui.sel||[];ui.sel=s.includes(id)?s.filter(x=>x!==id):[...s,id].slice(-2);return}
     const c=g.hands[g.turn].find(c=>c.id===id);if(!legal(g,c)){ui.sel=null;ui.msg=`You have to follow with ${SNAME[suitOf(g.trick[0].c,g.trump)]}.`;return}if(ui.sel===id)return ACT.lay();ui.sel=id},lay(){const s=ui.sel;clean();play(g,s)}};
 function flights(e,R){const v=ui.viewer??0,mine=e.by===ui.viewer;
@@ -254,7 +301,7 @@ function gameView(){
   else ui.viewer=people()[0]??null;
   const me=ui.viewer,N=g.players.length,mine=me!=null&&me===g.turn&&g.winner==null,others=[];for(let k=me==null?0:1;k<N;k++)others.push(((me??g.turn)+k)%N);if(me==null)others.sort((a,b)=>a-b);if(!mine){ui.sel=null;ui.msg=''}
   const wide=innerWidth>=760&&innerHeight>500,O=others.length;
-  let h=`<div id="game"><header class="top ${mine?'on':''}"><h2>${g.winner!=null?(g.done?'Game over':CONF.round+' over'):mine?'Your turn!':esc(g.players[g.turn].name)+'’s turn'}</h2>${g.winner!=null&&ui.look?'<button data-a="unlook" id="unlook">Scores</button>':''}<button data-a="menu" id="menu">Menu</button></header>
+  let h=`<div id="game"><header class="top ${mine||CONF.canAct?.(me)?'on':''}"><h2>${g.winner==null&&CONF.head?.(me)||(g.winner!=null?(g.done?'Game over':CONF.round+' over'):mine?'Your turn!':esc(g.players[g.turn].name)+'’s turn')}</h2>${g.winner!=null&&ui.look?'<button data-a="unlook" id="unlook">Scores</button>':''}<button data-a="menu" id="menu">Menu</button></header>
   <div class="ops" style="--cols:${opCols(O,wide)}">${others.map(i=>opView(i)).join('')}</div>${table(me,mine)}</div>`;
   if(g.winner!=null&&!ui.look&&performance.now()>ui.end)h+=`<div class="over"><div class="box"><h2>${endTitle()}</h2>${scores(true)}${endNote()}${net()&&!NET.host?'<p style="margin-top:12px">Waiting for the host to start the next one…</p>':''}<div class="row">${net()&&!NET.host?'':`<button class="go" data-a="again" id="again">${g.done?'Play again':'Next '+CONF.round.toLowerCase()}</button>`}<button data-a="look" id="look">See the cards</button><button data-a="quit" id="quit">${net()&&!NET.host?'Leave':g.done?'New game':'Leave game'}</button></div></div></div>`;
   return h+modal()}
@@ -263,7 +310,7 @@ function modal(){const m=ui.modal;if(!m)return'';let b='';
   if(m==='how')b=`<h2 tabindex="-1">How to play</h2><ul class="how">${HOW.map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join('')}</ul><div class="row"><button class="go" data-a="close" id="close">Got it</button></div>`;
   if(m==='news')b=`<button class="x" data-a="close" id="x" aria-label="Close">✕</button><h2>What’s new</h2>${LOG.map(([v,d,l])=>`<h3>Version ${v}${d?`<small>${d}</small>`:''}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('')}<div class="row"><button class="go" data-a="close" id="close">Close</button></div>`;
   if(m==='end')b='<h2>End this game?</h2><p>It will be gone for good. To finish it later, leave it instead.</p><div class="row"><button class="go" data-a="close" id="close">Keep the game</button><button data-a="endgame" id="endgame">End game</button></div>';
-  if(m==='menu')b=`<h2>${menuTitle()}</h2>${scores()}<p style="margin-top:12px">${net()?(NET.host?'You’re the host, so leaving ends the game for everyone.':'If you leave, you can rejoin from this phone while the game is going.'):'If you leave, the game is saved on this device.'}</p><div class="row"><button class="go" data-a="close" id="close">Back to game</button><button data-a="how" id="mhow">How to play</button><button data-a="quit" id="quit">Leave game</button>${net()?'':'<button data-a="askend" id="askend">End game</button>'}</div>${verBtn()}`;
+  if(m==='menu')b=`<h2>${menuTitle()}</h2>${scores()}<p style="margin-top:12px">${net()?(NET.host?'You’re the host, so leaving ends the game for everyone.':'If you leave, you can rejoin from this phone while the game is going.'):'If you leave, the game is saved on this device.'}</p>${CONF.menuExtra?.()||''}<div class="row"><button class="go" data-a="close" id="close">Back to game</button><button data-a="how" id="mhow">How to play</button><button data-a="quit" id="quit">Leave game</button>${net()?'':'<button data-a="askend" id="askend">End game</button>'}</div>${verBtn()}`;
   return`<div class="over" role="dialog" aria-modal="true"><div class="box">${b}</div></div>`}
 // the biggest cards that fit without scrolling
 function fit(){const e=$('game');if(!e)return;for(const u of innerWidth>=760&&innerHeight>620?[1.6,1.5,1.35,1.2,1.1,1,.9,.8]:[1.35,1.25,1.18,1.12,1.06,1,.94,.88,.8,.72,.64,.56]){e.style.setProperty('--u',u);const m=e.querySelector('.me'),p=e.querySelector('.mid');if(e.scrollHeight<=e.clientHeight+1&&(!m||m.scrollHeight<=m.clientHeight+1&&m.scrollWidth<=m.clientWidth+1)&&(!p||p.scrollHeight<=p.clientHeight+1&&p.scrollWidth<=p.clientWidth+1))return}}
@@ -277,7 +324,7 @@ function fly({from,to,html,ms,land,s0=1,s1=1},at,old){const b=to.getBoundingClie
   const done=()=>{c.remove();under?.remove();if(land)to.style.visibility=''},A=c.animate(K,{duration:ms,delay:at,easing:'ease-in-out',fill:'both'});A.onfinish=A.oncancel=done;setTimeout(done,at+ms+250)}
 // a big "Your turn!" when play comes round to you, with a short buzz in multiplayer
 function cue(wait=0){const my=!!g&&g.winner==null&&ui.viewer!=null&&g.turn===ui.viewer&&!!$('game');if(my&&!ui.my&&!multi()&&!CONF.quiet?.()){setTimeout(()=>{if(!g||g.turn!==ui.viewer||g.winner!=null)return;document.querySelector('.yt')?.remove();const d=document.createElement('div');d.className='yt';d.textContent='Your turn!';d.setAttribute('aria-hidden','true');document.body.append(d);setTimeout(()=>d.remove(),1700);if(net())try{navigator.vibrate?.(80)}catch{}},wait)}ui.my=my}
-function draw(){setTimeout(tellBack);clearTimeout(timer);const f=document.activeElement?.id,R={},old={};
+function draw(){setTimeout(tellBack);clearTimeout(timer);if(CONF.busy?.())return;const f=document.activeElement?.id,R={},old={};
   if(g){for(const e of app.querySelectorAll('[id]'))R[e.id]=e.getBoundingClientRect();for(const e of app.querySelectorAll('[data-keep]')){old[e.id]=e.cloneNode(true)}}
   const had=$('game')&&!ui.over;ui.over=g&&g.winner!=null;if(ui.over&&had&&!ui.look){ui.end=performance.now()+2600;setTimeout(()=>g&&draw(),2650)}
   app.innerHTML=g?gameView():setupView();if(g)fit();show(R,old);cue(hold+150);if(f&&$(f))$(f).focus({preventScroll:true});
@@ -306,9 +353,9 @@ window.bugState=()=>g?JSON.stringify(g):'';
 window.bugInfo=()=>{const L=[CONF.name+' '+VER+(net()?', multiplayer, '+(NET.host?'host':'guest'):'')];if(!g)return L.concat('On the start screen').join('\n');return L.concat('Turn: '+g.players[g.turn].name,bugLines(net()?NET.seat:g.players.findIndex(p=>p.human)),'Last moves:',g.log.slice(-10).map(t=>'- '+t)).join('\n')};
 // multiplayer: each person on their own phone
 function setG(v){if(!v||!g||g.turn!==v.turn||g.round!==v.round)clean();g=v;if(!g)ui.modal='';draw()}
-if(hub&&parent.canNet&&typeof Net==='function')NET=Net({game:CONF.letter,title:CONF.name,min:CONF.min,max:CONF.max,get:()=>g,set:setG,actor:g=>g.winner==null?g.turn:-1,
+if(hub&&parent.canNet&&typeof Net==='function')NET=Net({game:CONF.letter,title:CONF.name,min:CONF.min,max:CONF.max,get:()=>g,set:setG,actor:g=>g.winner==null&&!CONF.free?.(g)?g.turn:-1,message:(p,m)=>!!g&&!!CONF.message?.(p,m),
   ...(CONF.partners?{teamWord:'Partners',botNames:(names,bots)=>NAMES.slice(1).filter(n=>!names.includes(n)).slice(0,bots)}:{}),
-  teamsOn:CONF.teamsOn,
+  teamsOn:CONF.teamsOn,...(CONF.extra?{extra:CONF.extra,option:CONF.option}:{}),
   start(names,bots,line){if(CONF.partners){ui.modal='';clean();shown=null;return{g:newGame(line.map(p=>({name:p.name,human:p.human})),0,gameOpts(line.length)),order:line.map(p=>p.i)}}const spare=NAMES.slice(1).filter(n=>!names.includes(n)),ps=[...names.map(name=>({name,human:true})),...Array.from({length:bots},(_,i)=>({name:spare[i],human:false}))];ui.modal='';clean();shown=null;return{g:newGame(ps,0,gameOpts(ps.length)),order:ps.map((p,i)=>p.human?i:-1)}}});
 function boot(d){const s=store.get();if(s?.g&&(s.g.done||s.g.phase==='done'))s.g=null;if(d?.g)load(d);else{saved=s;load(s&&{...s,g:null})}draw();if(NET&&new RegExp('^#'+CONF.letter+'[A-Z0-9]{4}$','i').test(location.hash)){const r=NET.saved(),c=location.hash.slice(1).toUpperCase();r&&r.code===c?NET.resume():NET.join(c)}}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>pack());
