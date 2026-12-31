@@ -78,13 +78,16 @@ const say=(s,t)=>{s.log.push(t);if(s.log.length>40)s.log.shift()},ev=(s,k,o)=>{s
 function newGame(players,first=0,opts={},scores=null,round=1){const n=players.length,d=shuffle(makeDeck()),s={players:players.map(p=>({name:p.name,human:p.human})),grid:players.map(()=>[]),first,turn:first,phase:'flip',held:null,last:null,winner:null,log:[],evs:[],evn:0,opts:{holes:opts.holes||9,six:opts.six===30?30:40,teams:!!opts.teams&&(n===4||n===6)},scores:scores||players.map(()=>0),round,pts:null,done:false};
   for(let i=0;i<W*2;i++)for(let p=0;p<n;p++)s.grid[p].push({c:d.pop(),up:false});s.pile=[d.pop()];s.deck=d;return s}
 const N=(s,p=s.turn)=>s.players[p].name,ups=(s,p)=>s.grid[p].filter(x=>x.up).length;
-const colPts=(a,b)=>a.n===b.n?0:val(a)+val(b),COLS=[0,1,2,3,4];
+// Skip-Bo cards are wild, so one matches whatever is above or below it. A column of two can stand for any number
+const same=(a,b)=>a.n===b.n||!a.n||!b.n,colPts=(a,b)=>same(a,b)?0:val(a)+val(b),COLS=[0,1,2,3,4];
 // groups: matching columns of the same number side by side. Two columns are a group of 4, three are a group of 6
-function groups(n){const o=[];for(let i=0;i<W;){let k=1;while(n[i]!=null&&i+k<W&&n[i+k]===n[i])k++;if(k>1)o.push({at:i,k});i+=k}return o}
+// n holds each column's number, 0 for a wild column, or null. Finds the split that takes off the most
+function groups(n,six=40){let top={v:-1,o:[]};(function go(i,v,o){if(i>=W){if(v>top.v)top={v,o};return}
+  for(let k=n[i]==null?1:W-i;k>=1;k--){const s=n.slice(i,i+k);if(k>1&&(s.includes(null)||new Set(s.filter(x=>x)).size>1))continue;go(i+k,v-(k>1?bonus(k,six):0),k>1?[...o,{at:i,k}]:o)}})(0,0,[]);return top.o}
 const bonus=(k,six)=>-(20+(k-2)*(six-20));
-const pairs=G=>COLS.map(i=>{const a=G[i],b=G[i+W];return a.up&&b.up&&a.c.n===b.c.n?a.c.n:null});
+const pairs=G=>COLS.map(i=>{const a=G[i],b=G[i+W];return a.up&&b.up&&same(a.c,b.c)?a.c.n||b.c.n:null});
 // what can be seen so far
-const showing=(s,p)=>{const G=s.grid[p];return COLS.reduce((t,i)=>{const a=G[i],b=G[i+W];return t+(a.up&&b.up?colPts(a.c,b.c):(a.up?val(a.c):0)+(b.up?val(b.c):0))},0)+groups(pairs(G)).reduce((t,g)=>t+bonus(g.k,s.opts.six),0)};
+const showing=(s,p)=>{const G=s.grid[p];return COLS.reduce((t,i)=>{const a=G[i],b=G[i+W];return t+(a.up&&b.up?colPts(a.c,b.c):(a.up?val(a.c):0)+(b.up?val(b.c):0))},0)+groups(pairs(G),s.opts.six).reduce((t,g)=>t+bonus(g.k,s.opts.six),0)};
 // partners sit across from each other: 0 and 2 with four players, 0 and 3 with six
 const sides=s=>s.opts.teams?Array.from({length:s.players.length/2},(_,i)=>[i,i+s.players.length/2]):s.players.map((_,i)=>[i]);
 const sum=(s,a)=>sides(s).map(t=>t.reduce((x,p)=>x+a[p],0));
@@ -104,12 +107,12 @@ const lowest=a=>{const m=Math.min(...a);return a.map((x,i)=>i).filter(i=>a[i]===
 // ---------- computer players ----------
 const MEAN=4.4; // what a face-down card is worth on average
 // how good a set of cards looks, counting matches and groups that are partly there
-function guess(s,p,i=-1,c=null){const G=s.grid[p],f=j=>j===i?c:G[j].up?G[j].c:null,C=COLS.map(k=>[f(k),f(k+W)]);let t=0;const n=C.map(([a,b])=>a&&b&&a.n===b.n?a.n:null);
-  for(const[a,b]of C)t+=a&&b?colPts(a,b):a||b?val(a||b)*.85+MEAN*.85:MEAN*1.9;
-  t+=groups(n).reduce((x,g)=>x+bonus(g.k,s.opts.six),0);
+function guess(s,p,i=-1,c=null){const G=s.grid[p],f=j=>j===i?c:G[j].up?G[j].c:null,C=COLS.map(k=>[f(k),f(k+W)]);let t=0;const n=C.map(([a,b])=>a&&b&&same(a,b)?a.n||b.n:null);
+  for(const[a,b]of C)t+=a&&b?colPts(a,b):a||b?((a||b).n?val(a||b)*.82+MEAN*.82:0):MEAN*1.9;
+  t+=groups(n,s.opts.six).reduce((x,g)=>x+bonus(g.k,s.opts.six),0);
   // one card short of a group next door
-  for(let k=0;k<W;k++)if(n[k]==null)for(const x of new Set([n[k-1],n[k+1]]))if(x!=null&&C[k].some(q=>q&&q.n===x))t-=4.5;
-  for(let k=0;k<W-1;k++)if(n[k]==null&&n[k+1]==null&&C[k].some(a=>a&&C[k+1].some(b=>b&&a.n===b.n)))t-=1;return t}
+  for(let k=0;k<W;k++)if(n[k]==null)for(const x of new Set([n[k-1],n[k+1]]))if(x!=null&&C[k].some(q=>q&&(q.n===x||!q.n||!x)))t-=4.5;
+  for(let k=0;k<W-1;k++)if(n[k]==null&&n[k+1]==null&&C[k].some(a=>a&&C[k+1].some(b=>b&&same(a,b))))t-=1;return t}
 // the best place for a card, and how much it helps. Turning up the last card ends the hole, so only do that with a good score
 function bestSpot(s,c,R=Math.random){const p=s.turn,now=guess(s,p),left=W*2-ups(s,p);let b={i:-1,v:-99};for(let i=0;i<W*2;i++){let v=now-guess(s,p,i,c)+R()*.7;const down=!s.grid[p][i].up;
     if(down&&left>1)v+=.5;if(down&&left===1&&s.last==null){const mine=guess(s,p,i,c),them=Math.min(...s.players.map((_,q)=>q===p?99:guess(s,q)));v+=mine<=them+1?3:-(mine-them)*.6}
@@ -128,8 +131,8 @@ let g=null,timer=0,saved=null,NET=null,hold=0,shown=null;
 let ui={viewer:null,sel:null,msg:'',modal:'',page:'',look:false,end:0,my:false};
 const net=()=>!!NET?.on,people=()=>net()?[NET.seat]:g.players.map((p,i)=>p.human?i:-1).filter(i=>i>=0),multi=()=>!net()&&people().length>1;
 const CONF={name:'Golf',key:'golf-v2',letter:'F',min:2,max:6,round:'Hole',tag:'Swap your cards for lower ones. Lowest score after the last hole wins.',opt:{holes:9,teams:false,six:40},think:550,partners:true,teamsOn:n=>lobby.teams&&(n===4||n===6)};
-const LOG=[["2.0", "Dec 31, 2026", ["New rules, played with a Skip-Bo deck: ten cards each, in two rows of five","Matching columns side by side score a bonus: minus 20 for a group of 4, and minus 40 or 30 for a group of 6","You can play as teams with 4 or 6 players"]], ["1.1", "Dec 27, 2026", ["It’s much easier to see when it’s your turn"]], ["1.0", "Dec 27, 2026", ["First version"]]];
-const HOW=[['Goal','Have the lowest score after the last hole.'],['Cards','A Skip-Bo deck. Everyone gets ten cards face down, in two rows of five. Turn three of them up to start.'],['Your turn','Take the top discard, or a card from the deck. Swap it for any of your ten cards, face up or face down. The old card goes on the discard pile.'],['Don’t want it?','If it came from the deck, you can discard it instead.'],['Ending a hole','When someone has all ten cards up, everyone gets one more turn. That person goes last. Then all the cards are turned up.'],['Points','7s, 11s and Skip-Bo cards are 0. Everything else is worth its number.'],['Columns','Two of the same number, one above the other, are worth 0 together.'],['Group of 4','Two matching columns of the same number, side by side, take 20 off your score.'],['Group of 6','Three of them side by side take off 40. You can change that to 30 before you start.'],['Teams','With 4 or 6 players you can play in pairs. Partners add their scores together.']];
+const LOG=[["2.1", "Dec 31, 2026", ["Skip-Bo cards are wild. One matches whatever is above or below it, and counts toward groups"]], ["2.0", "Dec 31, 2026", ["New rules, played with a Skip-Bo deck: ten cards each, in two rows of five","Matching columns side by side score a bonus: minus 20 for a group of 4, and minus 40 or 30 for a group of 6","You can play as teams with 4 or 6 players"]], ["1.1", "Dec 27, 2026", ["It’s much easier to see when it’s your turn"]], ["1.0", "Dec 27, 2026", ["First version"]]];
+const HOW=[['Goal','Have the lowest score after the last hole.'],['Cards','A Skip-Bo deck. Everyone gets ten cards face down, in two rows of five. Turn three of them up to start.'],['Your turn','Take the top discard, or a card from the deck. Swap it for any of your ten cards, face up or face down. The old card goes on the discard pile.'],['Don’t want it?','If it came from the deck, you can discard it instead.'],['Ending a hole','When someone has all ten cards up, everyone gets one more turn. That person goes last. Then all the cards are turned up.'],['Points','7s, 11s and Skip-Bo cards are 0. Everything else is worth its number.'],['Skip-Bo is wild','It matches whatever card is above or below it, so that column is worth 0. It counts toward groups too, and a column of two can be any number.'],['Columns','Two of the same number, one above the other, are worth 0 together.'],['Group of 4','Two matching columns of the same number, side by side, take 20 off your score.'],['Group of 6','Three of them side by side take off 40. You can change that to 30 before you start.'],['Teams','With 4 or 6 players you can play in pairs. Partners add their scores together.']];
 const STAR='<svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M20 3l5 11.500 12.500 1.200-9.500 8.200 2.900 12.300L20 29.700 9.100 36.200 12 23.900 2.500 15.700 15 14.500Z"/></svg>',BACK='<span class="c back" role="img" aria-label="face down"></span>',free=c=>val(c)===0?'free':'';
 const label=c=>c.n?String(c.n):'Skip-Bo',inner=c=>c.n?c.n:STAR,face=(c,a='',k='')=>`<span class="c ${free(c)} ${k}" ${a} role="img" aria-label="${label(c)}">${inner(c)}</span>`;
 const HERO=`<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="260" fill="#9fd3e6"/><path d="M0 128Q90 88 200 116T400 96V260H0Z" fill="#3f9a5f"/><path d="M0 176Q120 128 250 160T400 150V260H0Z" fill="#2c7a4b"/><ellipse cx="292" cy="176" rx="82" ry="22" fill="#6cc083"/><ellipse cx="300" cy="176" rx="11" ry="4" fill="#17492c"/><path d="M300 176V58" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M302 60 350 78 302 96Z" fill="#e23b2e"/><circle cx="252" cy="180" r="7" fill="#fff"/>${[[88,150,-14,'7'],[140,140,-2,'7'],[192,148,11,'']].map(([x,y,r,n])=>`<g transform="translate(${x} ${y}) rotate(${r})" fill="#1f8a4c"><rect x="-31" y="-43" width="62" height="86" rx="9" fill="#0003" transform="translate(2 4)"/><rect x="-31" y="-43" width="62" height="86" rx="9" fill="#fff"/>${n?`<text y="16" text-anchor="middle" font-family="'Paytone One','Arial Black',sans-serif" font-size="46">${n}</text>`:'<path transform="translate(-22 -21) scale(1.100)" d="M20 3l5 11.500 12.500 1.200-9.500 8.200 2.900 12.300L20 29.700 9.100 36.200 12 23.900 2.500 15.700 15 14.500Z"/>'}</g>`).join('')}</svg>`;
@@ -138,7 +141,7 @@ const optsView=()=>{const n=roster().length,ok=n===4||n===6;return`<div class="c
 const note=n=>{const R=roster();return CONF.teamsOn(n)?'Teams: '+Array.from({length:n/2},(_,i)=>`<b>${esc(R[i].name)} & ${esc(R[i+n/2].name)}</b>`).join(', ')+'.':n+' players, everyone on their own.'},gameOpts=n=>({holes:lobby.holes,six:lobby.six,teams:CONF.teamsOn(n)});
 const opCols=(O,wide)=>wide?O:O<=2?O:O===4?2:3;
 // a matching column gets a green bar, and a group gets a gold edge
-const marks=G=>{const n=pairs(G),o=G.map(()=>'');n.forEach((x,i)=>{if(x!=null)o[i]=o[i+W]='zero'});for(const q of groups(n))for(let k=q.at;k<q.at+q.k;k++)o[k]=o[k+W]='zero grp';return o};
+const marks=G=>{const n=pairs(G),o=G.map(()=>'');n.forEach((x,i)=>{if(x!=null)o[i]=o[i+W]='zero'});for(const q of groups(n,g.opts.six))for(let k=q.at;k<q.at+q.k;k++)o[k]=o[k+W]='zero grp';return o};
 const teamOf=p=>g.opts.teams?g.players[(p+g.players.length/2)%g.players.length].name:'';
 function opView(p){return`<div class="op ${p===g.turn&&g.winner==null?'on':''}" id="o${p}"><p><b>${esc(g.players[p].name)}</b><span aria-label="${showing(g,p)} showing">${neg(showing(g,p))}</span></p>${teamOf(p)?`<p class="tmn">with ${esc(teamOf(p))}</p>`:''}<div class="grid">${(M=>g.grid[p].map((x,i)=>x.up?face(x.c,`id="o${p}-${i}"`,M[i]):`<span class="c back" id="o${p}-${i}" role="img" aria-label="face down"></span>`).join(''))(marks(g.grid[p]))}</div></div>`}
 function table(me,mine){const top=g.pile.at(-1),dr=mine&&g.phase==='draw',H=mine&&g.held,pl=mine&&(g.phase==='flip'||H);
