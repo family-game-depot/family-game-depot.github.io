@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Hoss card game</title>
-<meta name="claude:search" content="Hoss, a bidding card game for two teams of two with 32 cards, Ace to Jack, two of each. Bid on how many hands you and your partner can win, name trump, and call Hoss to try for all 8 alone. Play the computer, share one phone, or use separate phones. Brown leather table with a gold horseshoe.">
+<title>Haas card game</title>
+<meta name="claude:search" content="Haas, a bidding card game for two teams of two with 32 cards, Ace to Jack, two of each. Bid on how many hands you and your partner can win, name trump, and call Haas to try for all 8 alone. Play the computer, share one phone, or use separate phones. Brown leather table with a gold horseshoe.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rye&family=Nunito+Sans:wght@400;700;800&display=swap">
 <style>
@@ -80,7 +80,7 @@ button.c{transition:transform .12s}button.c.sel{transform:translateY(-6px);box-s
 // Players 0 and 2 are partners, and so are 1 and 3. A card's id is suit + rank + copy, such as "hJ2".
 const SUITS=['s','h','c','d'],SNAME={s:'spades',h:'hearts',c:'clubs',d:'diamonds'},RANKS=['A','K','Q','J'],RNAME={A:'Ace',K:'King',Q:'Queen',J:'Jack'},MATE={s:'c',c:'s',h:'d',d:'h'};
 const ACE=12,HOSS=16,DBL=32,GOAL=64,big=n=>n>=ACE;
-const team=p=>p%2,mateOf=p=>(p+2)%4,cname=c=>RNAME[c.r]+' of '+SNAME[c.s],bidName=n=>n===ACE?'Ace Hoss':n===HOSS?'Hoss':n===DBL?'Double Hoss':String(n);
+const team=p=>p%2,mateOf=p=>(p+2)%4,cname=c=>RNAME[c.r]+' of '+SNAME[c.s],bidName=n=>n===ACE?'Ace Haas':n===HOSS?'Haas':n===DBL?'Double Haas':String(n);
 function shuffle(a,R=Math.random){for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function makeDeck(){const d=[];for(const s of SUITS)for(const r of RANKS)for(const k of[1,2])d.push({id:s+r+k,s,r});return d}
 const say=(s,t)=>{s.log.push(t);if(s.log.length>40)s.log.shift()},ev=(s,k,o)=>{s.evn++;s.evs.push({n:s.evn,k,by:s.turn,...o});if(s.evs.length>5)s.evs.shift()};
@@ -99,12 +99,12 @@ function canBid(s,n){if(s.phase!=='bid'||s.winner!=null)return false;const h=s.h
 const mustBid=s=>s.phase==='bid'&&s.turn===s.dealer&&!s.high;
 function nextBid(s){if(s.turn===s.dealer){s.turn=s.high.by;s.phase=s.high.n===ACE?'pass':'trump';if(s.high.n===ACE)s.trump='n';return}
   s.turn=(s.turn+1)%4;
-  // once someone bids Hoss, only the dealer can go higher
+  // once someone bids Haas, only the dealer can go higher
   if(s.high?.n===HOSS&&s.turn!==s.dealer){s.bids[s.turn]='pass';nextBid(s)}}
 function bid(s,n){if(!canBid(s,n))return false;s.bids[s.turn]=n;s.high={by:s.turn,n};ev(s,'bid',{b:n});say(s,`${N(s)} bid ${bidName(n)}`);nextBid(s);return true}
 function pass(s){if(s.phase!=='bid'||s.winner!=null||mustBid(s))return false;s.bids[s.turn]='pass';ev(s,'bid',{b:'pass'});say(s,N(s)+' passed');nextBid(s);return true}
 function call(s,t){if(s.phase!=='trump'||!SUITS.includes(t))return false;s.trump=t;ev(s,'trump',{t});say(s,`${N(s)} called ${SNAME[t]}`);s.phase=big(s.high.n)?'pass':'play';return true}
-// ---------- Hoss: two cards to your partner, two back, then partner sits out ----------
+// ---------- Haas: two cards to your partner, two back, then partner sits out ----------
 function give(s,ids){if(s.phase!=='pass'&&s.phase!=='back')return false;const h=s.hands[s.turn],cs=ids.map(i=>h.find(c=>c.id===i));if(cs.length!==2||cs.some(c=>!c)||cs[0]===cs[1])return false;
   const to=mateOf(s.turn);s.hands[s.turn]=h.filter(c=>!cs.includes(c));s.hands[to].push(...cs);ev(s,'give',{to});
   if(s.phase==='pass'){s.given=ids.slice();s.phase='back';say(s,`${N(s)} passed 2 cards to ${N(s,to)}`);s.turn=to}
@@ -146,12 +146,12 @@ function plan(s,p,R,times=60){let b=null;const add=(n,t,o,v)=>{if(!b||v>b.v)b={n
   // the chance that this bid isn't beaten by whoever still has to bid
   const holds=n=>big(n)?1:[.45,.62,.8,.93,.98][n-4]**(foes/2);const floor=s.high&&team(s.high.by)===team(p)?2:-2.6;
   for(const t of SUITS){const o=imagine(s,p,t,false,times,R);for(let n=Math.max(4,h+1);n<=8;n++){const q=holds(n);add(n,t,o,q*gain(o,n)+(1-q)*floor)}
-    if(canHoss(s,p)&&o.reduce((a,k)=>a+k,0)/times>4.4){const n=s.high?.n===HOSS?DBL:HOSS,x=imagine(s,p,t,true,times,R);dare(x)&&add(n,t,x,gain(x,n))}}
+    if(canHaas(s,p)&&o.reduce((a,k)=>a+k,0)/times>4.4){const n=s.high?.n===HOSS?DBL:HOSS,x=imagine(s,p,t,true,times,R);dare(x)&&add(n,t,x,gain(x,n))}}
   if(h<ACE&&s.hands[p].filter(c=>c.r==='A').length>=3){const x=imagine(s,p,'n',true,times,R);dare(x)&&add(ACE,'n',x,gain(x,ACE))}
   return{...b,floor}}
-// only go for Hoss when it should work about 5 times in 6
+// only go for Haas when it should work about 5 times in 6
 const dare=o=>o.filter(k=>k===8).length/o.length>=.83;
-const canHoss=(s,p)=>(s.high?.n||0)<HOSS||s.high.n===HOSS&&p===s.dealer&&team(s.high.by)!==team(p);
+const canHaas=(s,p)=>(s.high?.n||0)<HOSS||s.high.n===HOSS&&p===s.dealer&&team(s.high.by)!==team(p);
 // the hands you can't see, dealt out so that nobody holds a suit they've already run out of
 function guess(s,p,R){const known=s.hands[p],used=new Set([...s.seen,...known.map(c=>c.id)]),H=[[],[],[],[]];H[p]=known.slice();
   // cards you passed to your partner, or that your partner gave you and kept, are out of play once partner sits
@@ -179,12 +179,12 @@ let g=null,timer=0,saved=null,NET=null,hold=0,shown=null;
 let ui={viewer:null,sel:null,msg:'',modal:'',page:'',look:false,end:0,my:false};
 const net=()=>!!NET?.on,people=()=>net()?[NET.seat]:g.players.map((p,i)=>p.human?i:-1).filter(i=>i>=0),multi=()=>!net()&&people().length>1;
 const SHOE='<path d="M100 24C52 24 28 62 34 104c3 22 12 40 22 58l-8 6 8 14 30-15-4-14C70 134 62 116 62 96c0-26 14-42 38-42s38 16 38 42c0 20-8 38-20 57l-4 14 30 15 8-14-8-6c10-18 19-36 22-58 6-42-18-80-66-80Z" fill="#e0a526" stroke="#8a5a10" stroke-width="5" stroke-linejoin="round"/><g fill="#6b4208"><circle cx="100" cy="39" r="4"/><circle cx="70" cy="48" r="4"/><circle cx="130" cy="48" r="4"/><circle cx="50" cy="76" r="4"/><circle cx="150" cy="76" r="4"/><circle cx="49" cy="106" r="4"/><circle cx="151" cy="106" r="4"/><circle cx="59" cy="134" r="4"/><circle cx="141" cy="134" r="4"/></g>';
-const CONF={name:'Hoss',key:'hoss-v1',letter:'H',min:4,max:4,round:'Round',tag:'Two against two. Bid on how many hands you’ll win, or call Hoss and take them all.',opt:{pair:0},partners:true,
+const CONF={name:'Haas',key:'hoss-v1',letter:'H',min:4,max:4,round:'Round',tag:'Two against two. Bid on how many hands you’ll win, or call Haas and take them all.',opt:{pair:0},partners:true,
   // time to look at the last hand before the next card comes down
   pause:()=>g.last&&!g.trick.length?1900:g.phase==='bid'?900:g.phase==='play'?750:1300,quiet:()=>g.phase==='play'&&g.taken[0]+g.taken[1]+g.trick.length>0,
   seat:r=>[[0,2,1,3],[0,1,2,3],[0,1,3,2]][lobby.pair%3].map(i=>r[i])};
-const LOG=[["1.0", "Dec 31, 2026", ["First version"]]];
-const HOW=[['Goal','Be the first team to 64 points. The player across from you is your partner.'],['Cards','32 cards: Aces, Kings, Queens and Jacks, two of each. Everyone gets 8.'],['Bidding','Going once around from the dealer’s left, bid how many of the 8 hands you and your partner will win, or pass. The lowest bid is 4, and each bid has to beat the last. If everyone else passes, the dealer has to bid.'],['Trump','The highest bidder names trump and leads the first card.'],['The bars','The best cards are the Jacks of trump, the Right Bars. Next are the other two Jacks of the same color, the Left Bars, which count as trump. Then trump Ace, King and Queen.'],['Other suits','Ace, King, Queen, Jack.'],['Playing','Follow the suit that was led if you can. The highest trump wins, or the highest card of the suit led. If two cards are the same, the first one played wins. The winner leads next.'],['Hoss','Worth 16. Name trump, pass your partner 2 cards and get 2 back. Your partner sits out, and you have to win all 8 hands alone.'],['Ace Hoss','Worth 12. The same as Hoss, but with no trump. Aces are high. Hoss beats it.'],['Double Hoss','Worth 32. Only the dealer can bid it, and only over someone’s Hoss.'],['Scoring','Make your bid and you score a point for every hand you win. A Hoss scores what it’s worth. Miss and you’re bucked: you lose the amount you bid. The other team always scores a point for each hand it takes.'],['Winning','You can only win on a round your team bid and made. A team past 64 has to win one more bid to finish.']];
+const LOG=[["1.1", "Dec 31, 2026", ["The game is now called Haas"]], ["1.0", "Dec 31, 2026", ["First version"]]];
+const HOW=[['Goal','Be the first team to 64 points. The player across from you is your partner.'],['Cards','32 cards: Aces, Kings, Queens and Jacks, two of each. Everyone gets 8.'],['Bidding','Going once around from the dealer’s left, bid how many of the 8 hands you and your partner will win, or pass. The lowest bid is 4, and each bid has to beat the last. If everyone else passes, the dealer has to bid.'],['Trump','The highest bidder names trump and leads the first card.'],['The bars','The best cards are the Jacks of trump, the Right Bars. Next are the other two Jacks of the same color, the Left Bars, which count as trump. Then trump Ace, King and Queen.'],['Other suits','Ace, King, Queen, Jack.'],['Playing','Follow the suit that was led if you can. The highest trump wins, or the highest card of the suit led. If two cards are the same, the first one played wins. The winner leads next.'],['Haas','Worth 16. Name trump, pass your partner 2 cards and get 2 back. Your partner sits out, and you have to win all 8 hands alone.'],['Ace Haas','Worth 12. The same as Haas, but with no trump. Aces are high. Haas beats it.'],['Double Haas','Worth 32. Only the dealer can bid it, and only over someone’s Haas.'],['Scoring','Make your bid and you score a point for every hand you win. A Haas scores what it’s worth. Miss and you’re bucked: you lose the amount you bid. The other team always scores a point for each hand it takes.'],['Winning','You can only win on a round your team bid and made. A team past 64 has to win one more bid to finish.']];
 const DOT={s:'♠\uFE0E',h:'♥\uFE0E',c:'♣\uFE0E',d:'♦\uFE0E'},BACK=`<span class="c back"><svg viewBox="20 14 160 178" aria-hidden="true">${SHOE}</svg></span>`,su=t=>t==='n'?'<span class="su n">None</span>':`<span class="su ${t}">${DOT[t]}</span>`;
 const bar=c=>g?.trump&&g.trump!=='n'?isRight(c,g.trump)?'Right':isLeft(c,g.trump)?'Left':'':'',label=c=>cname(c)+(bar(c)?', '+bar(c)+' Bar':'');
 const inner=c=>(bar(c)?`<em>${bar(c)}</em>`:'')+`<span>${c.r}</span><small>${DOT[c.s]}</small>`,face=(c,a='',k='')=>`<span class="c ${c.s} ${k}" ${a} role="img" aria-label="${label(c)}">${inner(c)}</span>`;
@@ -204,13 +204,13 @@ function table(me,mine){const v=me??0,t=g.trump,h=g.high,T=g.trick.length?g.tric
   const H=[...g.hands[me]],alt=['s','h','c','d'],ord=c=>{const s=suitOf(c,t);return(s===t?-10:0)+alt.indexOf(s)};H.sort((a,b)=>ord(a)-ord(b)||rank(b,t)-rank(a,t)||(a.id<b.id?-1:1));
   const mate=nm(mateOf(me)),ph=g.phase,two=ph==='pass'||ph==='back',S=two?(ui.sel||[]):ui.sel,sel=c=>two?S.includes(c.id):S===c.id,led=g.trick[0]&&suitOf(g.trick[0].c,t),has=led&&H.some(c=>suitOf(c,t)===led),must=mustBid(g);
   const fresh=c=>ph==='back'&&mine&&g.given.includes(c.id)||g.sit!=null&&me===h.by&&g.got.includes(c.id)&&!g.seen.length;
-  const say=ui.msg||(g.winner!=null?'':me===g.sit?`You’re sitting out. ${nm(h.by)} ${wins(g.players[h.by].name,'has','have')} to win all 8.`:!mine?'Waiting for '+nm(g.turn)+'…':bidding?(must?'Everyone passed, so you have to bid.':h?.n===HOSS?`${nm(h.by)} bid Hoss. Only you can go higher.`:h?`${nm(h.by)} bid ${bidName(h.n)}. Bid higher or pass.`:`How many hands can you and ${mate} win?`):ph==='trump'?'You won the bid! Pick trump.':ph==='pass'?`Pick 2 cards to pass to ${mate}.`:ph==='back'?`${mate} passed you the 2 gold cards. Give any 2 back.`:led?(has?`Follow with ${SNAME[led]}.`:`You’re out of ${SNAME[led]}. Play anything.`):g.sit!=null&&!g.seen.length?`${mate} gave you the 2 gold cards. You lead.`:'You lead. Play any card.');
+  const say=ui.msg||(g.winner!=null?'':me===g.sit?`You’re sitting out. ${nm(h.by)} ${wins(g.players[h.by].name,'has','have')} to win all 8.`:!mine?'Waiting for '+nm(g.turn)+'…':bidding?(must?'Everyone passed, so you have to bid.':h?.n===HOSS?`${nm(h.by)} bid Haas. Only you can go higher.`:h?`${nm(h.by)} bid ${bidName(h.n)}. Bid higher or pass.`:`How many hands can you and ${mate} win?`):ph==='trump'?'You won the bid! Pick trump.':ph==='pass'?`Pick 2 cards to pass to ${mate}.`:ph==='back'?`${mate} passed you the 2 gold cards. Give any 2 back.`:led?(has?`Follow with ${SNAME[led]}.`:`You’re out of ${SNAME[led]}. Play anything.`):g.sit!=null&&!g.seen.length?`${mate} gave you the 2 gold cards. You lead.`:'You lead. Play any card.');
   const can=c=>mine&&(two||ph==='play'&&legal(g,c)),cols=H.length>5?(innerWidth>=760&&innerHeight>500?H.length:Math.ceil(H.length/2)):Math.max(H.length,1);
   x+=`<section class="me ${mine?'on':''}" id="st${me}"><p class="say ${ui.msg?'err':''}" aria-live="polite">${say}</p>${me===g.sit?'':`<div class="hand" style="--n:${cols}">${H.map(c=>`<button class="c ${c.s} ${sel(c)?'sel':''} ${fresh(c)?'new':''} ${mine&&ph==='play'&&!can(c)?'dim':''}" data-a="card" data-id="${c.id}" id="k${c.id}" aria-label="${label(c)}" aria-pressed="${sel(c)}" ${mine&&(two||ph==='play')?'':'disabled'}>${inner(c)}</button>`).join('')}</div>`}`;
   if(!mine)return x+'</section>';
   if(bidding){const B=(n,t)=>`<button data-a="pick" data-i="${n}" id="b${n}" aria-pressed="${S===n}" ${canBid(g,n)?'':'disabled'}>${t}</button>`,dbl=canBid(g,DBL),hi=h?.n||0;
-    x+=dbl?'':`${hi<8?`<div class="bids">${[4,5,6,7,8].map(n=>B(n,`<b>${n}</b>`)).join('')}</div>`:''}<div class="bids b2">${B(ACE,'<b>Ace Hoss</b><small>No trump, 12 points</small>')}${B(HOSS,'<b>Hoss</b><small>All 8 alone, 16 points</small>')}</div>`;
-    x+=dbl?`<div class="row"><button class="go" data-a="bid" data-i="32" id="dbl">Double Hoss, 32 points</button><button class="sm" data-a="pass" id="pass">Pass</button></div>`:`<div class="row"><button class="go" data-a="bid" id="bid" ${S?'':'disabled'}>${S?'Bid '+bidName(S):'Pick a bid'}</button>${must?'':'<button class="sm" data-a="pass" id="pass">Pass</button>'}</div>`}
+    x+=dbl?'':`${hi<8?`<div class="bids">${[4,5,6,7,8].map(n=>B(n,`<b>${n}</b>`)).join('')}</div>`:''}<div class="bids b2">${B(ACE,'<b>Ace Haas</b><small>No trump, 12 points</small>')}${B(HOSS,'<b>Haas</b><small>All 8 alone, 16 points</small>')}</div>`;
+    x+=dbl?`<div class="row"><button class="go" data-a="bid" data-i="32" id="dbl">Double Haas, 32 points</button><button class="sm" data-a="pass" id="pass">Pass</button></div>`:`<div class="row"><button class="go" data-a="bid" id="bid" ${S?'':'disabled'}>${S?'Bid '+bidName(S):'Pick a bid'}</button>${must?'':'<button class="sm" data-a="pass" id="pass">Pass</button>'}</div>`}
   else if(ph==='trump')x+=`<div class="bids b4">${SUITS.map(s=>`<button data-a="suit" data-id="${s}" id="s${s}" aria-pressed="${S===s}" aria-label="${SNAME[s]}"><span class="su ${s}">${DOT[s]}</span></button>`).join('')}</div><div class="row"><button class="go" data-a="call" id="call" ${S?'':'disabled'}>${S?SNAME[S][0].toUpperCase()+SNAME[S].slice(1)+' is trump':'Pick a suit'}</button></div>`;
   else if(two)x+=`<div class="row"><button class="go" data-a="give" id="give" ${S.length===2?'':'disabled'}>${S.length===2?(ph==='pass'?'Pass these 2 cards':'Give these 2 back'):'Pick '+W(2-S.length,'more card').replace('2 more cards','2 cards')}</button></div>`;
   else{const c=H.find(c=>c.id===S);x+=`<div class="row"><button class="go" data-a="lay" id="lay" ${c?'':'disabled'}>${c?'Play the '+cname(c):'Pick a card'}</button></div>`}
