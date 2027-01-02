@@ -140,6 +140,14 @@ function playOut(H,trick,turn,t,sit,bidder,taken,R){H=H.map(h=>h.slice());trick=
 const keep=(c,t,h)=>{const r=rank(c,t);if(r>=15)return r*10;if(suitOf(c,t)===t)return 60+r*4;const two=h.filter(x=>x.s===c.s&&x.r==='A').length;return c.r==='A'?100:c.r==='K'?(two===2?70:two?35:20):c.r==='Q'?8:2};
 function worst(h,t){return[...h].sort((a,b)=>keep(a,t,h)-keep(b,t,h)).slice(0,2)}
 function finest(h,t){return[...h].sort((a,b)=>keep(b,t,h)-keep(a,t,h)).slice(0,2)}
+// what to give a partner who has to win everything. Pictures the strong hands they could have kept after passing those two cards, and tries each pair
+// of your better cards against them. People pass cards to get out of a suit, so only an Ace goes back in a suit they just passed (from Tyrell)
+function sendBack(s,h,t,R=Math.random,times=70){const p=s.turn,m=mateOf(p),gone=h.filter(c=>s.given.includes(c.id)),top=Math.max(...gone.map(c=>keep(c,t,[...gone]))),out=c=>c.r!=='A'&&suitOf(c,t)!==t&&gone.some(x=>suitOf(x,t)===suitOf(c,t)),T=[...h].sort((a,b)=>out(a)-out(b)||keep(b,t,h)-keep(a,t,h)).filter((c,i)=>i<2||i<6&&!out(c)),P=[];
+  for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){const w=[T[i],T[j]];if(w.some(c=>T.some(x=>!w.includes(x)&&suitOf(x,t)===suitOf(c,t)&&rank(x,t)>rank(c,t))))continue;P.push({w,n:0,k:keep(T[i],t,h)+keep(T[j],t,h)})}
+  const rest=makeDeck().filter(c=>!h.some(x=>x.id===c.id)),str=a=>a.reduce((x,c)=>x+keep(c,t,a)-(keep(c,t,[...a,...gone])<top?40:0),0);
+  for(let n=0;n<times;n++){let B=null,v=-1e9;for(let k=0;k<12;k++){const a=shuffle(rest,R).slice(0,6),q=str(a);if(q>v){v=q;B=a}}const o=shuffle(rest.filter(c=>!B.includes(c)),R);
+    for(const q of P){const H=[[],[],[],[]];H[m]=[...B,...q.w];H[(m+1)%4]=o.slice(0,8);H[(m+3)%4]=o.slice(8,16);const k=playOut(H,[],m,t,p,team(m),[0,0],R);q.n+=(k[team(m)]===8?1:0)+k[team(m)]*.03}}
+  return P.sort((a,b)=>b.n-a.n||b.k-a.k)[0].w}
 // imagines the hands you can't see, many times over, and counts how many hands your team takes
 function imagine(s,p,t,hoss,times,R){const mine=s.hands[p],rest=makeDeck().filter(c=>!mine.some(m=>m.id===c.id)),out=[];for(let k=0;k<times;k++){shuffle(rest,R);const H=[[],[],[],[]];let i=0;for(let q=0;q<4;q++)H[q]=q===p?mine.slice():rest.slice(i,i+=8);let sit=null;
     if(hoss){const m=mateOf(p),g=worst(H[p],t);H[p]=H[p].filter(c=>!g.includes(c));H[m].push(...g);const b=finest(H[m],t);H[p].push(...b);H[m]=[];sit=m}
@@ -172,7 +180,7 @@ function aiStep(s,R=Math.random){const p=s.turn,h=s.hands[p];
   if(s.phase==='bid'){const b=plan(s,p,R);if(b.n&&(mustBid(s)||b.v>b.floor)&&canBid(s,b.n))return bid(s,b.n);return mustBid(s)?bid(s,4):pass(s)}
   if(s.phase==='trump'){let t='s',v=-1e9;for(const x of SUITS){const o=imagine(s,p,x,big(s.high.n),80,R),g=gain(o,s.high.n);if(g>v){v=g;t=x}}return call(s,t)}
   if(s.phase==='pass')return give(s,worst(h,s.trump).map(c=>c.id));
-  if(s.phase==='back')return give(s,finest(h,s.trump).map(c=>c.id));
+  if(s.phase==='back')return give(s,sendBack(s,h,s.trump,R).map(c=>c.id));
   return play(s,think(s,R).id)}
 
 // ---------- tips: what the best move looks like from one player's own cards, and why ----------
@@ -190,7 +198,7 @@ function tip(s,R=Math.random,times=200){const p=s.turn,h=s.hands[p],t=s.trump,ma
     const q=pctOf(b.o,b.n);return{pass:true,head:'Pass.',why:hi&&team(hi.by)===team(p)?`${mate} is your partner and already has the bid. Going to ${bidName(b.n)} would work ${odds(q)}.`:`Your best bid would be ${bidName(b.n)} with ${with_}, and that works ${odds(q)}. If you miss, you lose ${b.n}.`}}
   if(s.phase==='trump'){const n=s.high.n,L=SUITS.map(x=>{const o=imagine(s,p,x,big(n),times,R);return{x,o,g:gain(o,n)}}).sort((a,b)=>b.g-a.g),[a,b]=L;return{suit:a.x,head:`Call ${SNAME[a.x]}.`,why:`You’d have ${strong(h,a.x)}. You’d make ${bidName(n)} ${odds(pctOf(a.o,n))}. Next best is ${SNAME[b.x]}, ${odds(pctOf(b.o,n))}.`}}
   if(s.phase==='pass'){const w=worst(h,t);return{cards:w.map(c=>c.id),head:`Pass the ${listOf(w.map(cname))}.`,why:`They’re the least help when you have to win all 8. ${mate} will give you two better ones.`}}
-  if(s.phase==='back'){const w=finest(h,t);return{cards:w.map(c=>c.id),head:`Give the ${listOf(w.map(cname))}.`,why:`${mate} has to win all 8, so send the cards that are hardest to beat${t==='n'?'. With no trump, that’s Aces first':': Bars first, then Aces and high trump'}.`}}
+  if(s.phase==='back'){const w=sendBack(s,h,t,R,160);return{cards:w.map(c=>c.id),head:`Give the ${listOf(w.map(cname))}.`,why:`${mate} has to win all 8, so send the cards most likely to win for them. They’re probably out of any suit they just passed you, so only an Ace helps there.`}}
   const d=rate(s,R,times);let c=d.c;
   // when following, choices that come out about even go to the lower card, which is the better habit
   if(s.trick.length){const b=best(s.trick,t),l=suitOf(s.trick[0].c,t),beat=x=>(suitOf(x,t)===t||suitOf(x,t)===l)&&rank(x,t)>rank(b.c,t),top=d.all.find(x=>x.c.id===c.id).v,last=s.trick.length===seats(s)-1;if(!beat(c)||last)for(const x of d.all)if(beat(x.c)===beat(c)&&top-x.v<.35&&rank(x.c,t)<rank(c,t))c=x.c}
@@ -230,7 +238,7 @@ const tips={at:'',t:null,may(){try{return!!localStorage.getItem('game-table-admi
   sw:()=>`<button class="tsw" data-a="tips" id="tips" role="switch" aria-checked="${tips.on()}"><span><b>Tips</b><small>Suggests bids and cards, and says why</small></span><i></i></button>`,
   // the same tip stays up until you've made your move
   get(me){if(!tips.on()||g.winner!=null||g.turn!==me)return null;const k=[g.round,g.evn,g.phase,me,g.hands[me].map(c=>c.id).join()].join('|');if(tips.at!==k){tips.at=k;try{tips.t=tip(g)}catch{tips.t=null}}return tips.t}};
-const LOG=[["1.1", "Dec 31, 2026", ["The game is now called Haas"]], ["1.0", "Dec 31, 2026", ["First version"]]];
+const LOG=[["1.2", "Jan 1, 2027", ["On a Haas, a computer partner no longer gives you back a King or Queen in a suit you just passed away (from Tyrell)"]], ["1.1", "Dec 31, 2026", ["The game is now called Haas"]], ["1.0", "Dec 31, 2026", ["First version"]]];
 const HOW=[['Goal','Be the first team to 64 points. The player across from you is your partner.'],['Cards','32 cards: Aces, Kings, Queens and Jacks, two of each. Everyone gets 8.'],['Bidding','Going once around from the dealer’s left, bid how many of the 8 hands you and your partner will win, or pass. The lowest bid is 4, and each bid has to beat the last. If everyone else passes, the dealer has to bid.'],['Trump','The highest bidder names trump and leads the first card.'],['The bars','The best cards are the Jacks of trump, the Right Bars. Next are the other two Jacks of the same color, the Left Bars, which count as trump. Then trump Ace, King and Queen.'],['Other suits','Ace, King, Queen, Jack.'],['Playing','Follow the suit that was led if you can. The highest trump wins, or the highest card of the suit led. If two cards are the same, the first one played wins. The winner leads next.'],['Haas','Worth 16. Name trump, pass your partner 2 cards and get 2 back. Your partner sits out, and you have to win all 8 hands alone.'],['Ace Haas','Worth 12. The same as Haas, but with no trump. Aces are high. Haas beats it.'],['Double Haas','Worth 32. Only the dealer can bid it, and only over someone’s Haas.'],['Scoring','Make your bid and you score a point for every hand you win. A Haas scores what it’s worth. Miss and you’re bucked: you lose the amount you bid. The other team always scores a point for each hand it takes.'],['Winning','You can only win on a round your team bid and made. A team past 64 has to win one more bid to finish.']];
 const DOT={s:'♠\uFE0E',h:'♥\uFE0E',c:'♣\uFE0E',d:'♦\uFE0E'},BACK=`<span class="c back"><svg viewBox="20 14 160 178" aria-hidden="true">${SHOE}</svg></span>`,su=t=>t==='n'?'<span class="su n">None</span>':`<span class="su ${t}">${DOT[t]}</span>`;
 const bar=c=>g?.trump&&g.trump!=='n'?isRight(c,g.trump)?'Right':isLeft(c,g.trump)?'Left':'':'',label=c=>cname(c)+(bar(c)?', '+bar(c)+' Bar':'');
